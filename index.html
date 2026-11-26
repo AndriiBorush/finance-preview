@@ -819,7 +819,7 @@ function debtLeft(){
 }
 function debtCard(){
   const d = debtLeft();
-  if (!d) return OPS.some(isCreditOp) ? `<button class="card debt-card add" data-act="openDebt">＋ Указать сумму долга по кредиту</button>` : '';
+  if (!d) return !st.debtOff && OPS.some(isCreditOp) ? `<button class="card debt-card add" data-act="openDebt">＋ Указать сумму долга по кредиту</button>` : '';
   return `<button class="card debt-card" data-act="openDebt"><small>Долг по кредиту</small><b>${d.left > 0 ? usd0(d.left) : 'Погашен 🎉'}</b><small>из ${usd0(st.debt.amount)} на ${fmtDate(st.debt.date)}${d.paid > 0 ? ` · погашено ${usd0(d.paid)}` : ''}</small></button>`;
 }
 function drawDebt(){
@@ -831,11 +831,13 @@ function drawDebt(){
     </div>
     <div class="brow"><span>Сколько должны сейчас, $</span><input id="f-debt" type="text" inputmode="decimal" value="${st.debt ? Math.max(0, Math.round(debtLeft().left)) : ''}" placeholder="0" aria-label="Сумма долга"></div>
     <p class="sub">Посмотрите сумму в приложении банка и впишите. Переводы с тегом «Кредит», которые добавите после этого, вычтутся сами. Когда Дарина что-то потратит или погасит — просто впишите новую сумму.</p>
-    ${st.debt ? '<div class="chips"><button class="chip" data-act="clearDebt">Убрать карточку долга</button></div>' : ''}`);
+    <div class="chips">${st.debt ? '<button class="chip" data-act="clearDebt">Долг закрыт — убрать карточку</button>' : '<button class="chip" data-act="clearDebt">Не показывать на главной</button>'}</div>
+    <p class="sub">Убранную карточку можно вернуть в настройках: «Долг по кредиту».</p>`);
 }
 function saveDebt(){
   const v = parseFloat((document.getElementById('f-debt').value || '').replace(/\s/g, '').replace(',', '.'));
   st.debt = v > 0 ? {amount: v, date: todayISO(), afterId: idc} : null;
+  if (st.debt) st.debtOff = false;
   closeSheet(); render();
 }
 function opRow(o){
@@ -1144,6 +1146,7 @@ function settingsView(){
     <h3>Фон</h3>
     <div class="card list">
       <button class="op" data-act="togglePulse"><span class="op-main"><b>Пульс баланса</b><small>Фон светится красным, когда баланс в минусе, и зелёным, когда в плюсе.</small></span><i class="switch" aria-pressed="${pulseOn}"></i></button>
+      <button class="op" data-act="openDebt"><span class="op-main"><b>Долг по кредиту</b><small>${st.debt ? 'Осталось ' + usd0(Math.max(0, debtLeft().left)) + ' — изменить или убрать' : 'Вписать сумму долга и показывать её на главной'}</small></span><span class="op-edit">›</span></button>
     </div>
     <h3>Бюджеты</h3>
     <div class="card list">
@@ -2093,7 +2096,7 @@ function pdfDeck(from, to, list){
 }
 
 function backupJson(){
-  const data = {CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, showBudgets: st.showBudgets};
+  const data = {CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, debtOff: !!st.debtOff, showBudgets: st.showBudgets};
   download(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}), `finance-backup-${new Date().toISOString().slice(0, 10)}.json`);
 }
 function restoreJson(f){
@@ -2103,7 +2106,7 @@ function restoreJson(f){
       const d = JSON.parse(r.result);
       if (!Array.isArray(d.CAT) || !Array.isArray(d.OPS)) throw new Error('bad');
       CAT = d.CAT; TAGS = d.TAGS || []; CUR = d.CUR || CUR; OPS = d.OPS;
-      st.budgets = d.budgets || {}; st.debt = d.debt || null; st.showBudgets = d.showBudgets !== false;
+      st.budgets = d.budgets || {}; st.debt = d.debt || null; st.debtOff = !!d.debtOff; st.showBudgets = d.showBudgets !== false;
       render();
       alert('Данные загружены. Фото из резервной копии не входят: они хранятся только на том телефоне, где были добавлены.');
     } catch (e) { alert('Этот файл не похож на резервную копию'); }
@@ -2179,7 +2182,7 @@ const H = {
   },
   saveOp, delOp, delPhoto, viewPhoto, closePhoto,
   openBudgets(){ drawBudgets(); },
-  openDebt(){ drawDebt(); }, saveDebt, clearDebt(){ st.debt = null; closeSheet(); render(); },
+  openDebt(){ drawDebt(); }, saveDebt, clearDebt(){ st.debt = null; st.debtOff = true; closeSheet(); render(); },
   copyBudgets, saveBudgets,
   toggleBud(){ st.showBudgets = !st.showBudgets; render(); },
   togglePulse(){ pulseOn = !pulseOn; try { localStorage.setItem('finance-preview-pulse', pulseOn ? 'on' : 'off'); } catch (e) {} render(); },
@@ -2246,10 +2249,10 @@ document.addEventListener('change', e => {
 /* ---------- Сохранение на телефоне ----------
    При первом запуске данных ещё нет: приложение берёт примеры и данные из Excel (см. выше).
    После этого хранятся только ваши изменения. */
-const STORE_KEY = 'finance-preview-135'
+const STORE_KEY = 'finance-preview-135b'
 function saveState(){
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, showBudgets: st.showBudgets, defCur: st.defCur, idc, ratesDate: RATES_DATE, ratesAll: RATES_ALL}));
+    localStorage.setItem(STORE_KEY, JSON.stringify({CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, debtOff: !!st.debtOff, showBudgets: st.showBudgets, defCur: st.defCur, idc, ratesDate: RATES_DATE, ratesAll: RATES_ALL}));
   } catch (e) { /* места нет: данные останутся до закрытия приложения */ }
 }
 function loadState(){
@@ -2257,7 +2260,7 @@ function loadState(){
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
   if (!d) return;
   CAT = d.CAT; TAGS = d.TAGS; CUR = d.CUR; OPS = d.OPS;
-  st.budgets = d.budgets; st.debt = d.debt || null; st.showBudgets = d.showBudgets; st.defCur = d.defCur || 'USD'; RATES_DATE = d.ratesDate || null; RATES_ALL = d.ratesAll || {};
+  st.budgets = d.budgets; st.debt = d.debt || null; st.debtOff = !!d.debtOff; st.showBudgets = d.showBudgets; st.defCur = d.defCur || 'USD'; RATES_DATE = d.ratesDate || null; RATES_ALL = d.ratesAll || {};
   idc = Math.max(idc, d.idc || 0, ...OPS.map(o => o.id).filter(n => typeof n === 'number'));
 }
 loadState();
