@@ -91,6 +91,9 @@ small,.muted{color:var(--muted);font-size:13px;display:block}
 .row2 .credit{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .row2 .credit b{font-size:17px;color:#ffb454}
 .credit-card{text-align:center}
+.debt-card{display:block;width:100%;text-align:center;margin-top:12px}
+.debt-card b{display:block;font-size:24px;color:#ffb454;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.debt-card.add{color:var(--accent);font-weight:600;padding:12px}
 .credit-card b{display:block;font-size:24px;color:#ffb454;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .pos{color:var(--green)} .neg{color:var(--red)}
 h3{font-size:13px;color:var(--muted);margin:18px 4px 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -271,7 +274,7 @@ main{padding-top:calc(env(safe-area-inset-top,0px) + 56px) !important}
 .taglist input.tname:focus{border-bottom-color:var(--accent);outline:none}
 </style>
 </head>
-<body><div style="position:fixed;left:0;right:0;top:0;z-index:99;background:#ffb454;color:#111;text-align:center;font:600 12px -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px">Предпросмотр · цифры для примера</div>
+<body><div style="position:fixed;left:0;right:0;top:0;z-index:99;background:#ffb454;color:#111;text-align:center;font:600 12px -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px">Предпросмотр 1.35 · цифры для примера</div>
 <div class="bgl" id="graphite" aria-hidden="true"></div>
 <div class="bgl" id="pulse" aria-hidden="true"><b><i class="p-red"></i><i class="p-green"></i></b></div>
 <div class="wrap">
@@ -301,7 +304,7 @@ main{padding-top:calc(env(safe-area-inset-top,0px) + 56px) !important}
 </div>
 
 <script>
-const APP_VERSION = '1.34 · 26.11.2026';
+const APP_VERSION = '1.35 · 26.11.2026';
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const pad = n => String(n).padStart(2,'0');
@@ -808,6 +811,33 @@ function isCreditOp(o){
   const t = o.type === 'expense' && tagOf(o.tagId);
   return !!t && /кредит/i.test(t.name);
 }
+/* Долг: сумму вводит сам Андрей; переводы с тегом «кредит», добавленные после ввода, вычитаются сами */
+function debtLeft(){
+  if (!st.debt) return null;
+  const paid = OPS.filter(o => isCreditOp(o) && typeof o.id === 'number' && o.id > st.debt.afterId).reduce((a,o) => a + o.usd, 0);
+  return {left: st.debt.amount - paid, paid};
+}
+function debtCard(){
+  const d = debtLeft();
+  if (!d) return OPS.some(isCreditOp) ? `<button class="card debt-card add" data-act="openDebt">＋ Указать сумму долга по кредиту</button>` : '';
+  return `<button class="card debt-card" data-act="openDebt"><small>Долг по кредиту</small><b>${d.left > 0 ? usd0(d.left) : 'Погашен 🎉'}</b><small>из ${usd0(st.debt.amount)} на ${fmtDate(st.debt.date)}${d.paid > 0 ? ` · погашено ${usd0(d.paid)}` : ''}</small></button>`;
+}
+function drawDebt(){
+  openSheet(`
+    <div class="sheet-head">
+      <button class="btn ghost" data-act="closeSheet">Отмена</button>
+      <h2>Долг по кредиту</h2>
+      <button class="btn" data-act="saveDebt">Готово</button>
+    </div>
+    <div class="brow"><span>Сколько должны сейчас, $</span><input id="f-debt" type="text" inputmode="decimal" value="${st.debt ? Math.max(0, Math.round(debtLeft().left)) : ''}" placeholder="0" aria-label="Сумма долга"></div>
+    <p class="sub">Посмотрите сумму в приложении банка и впишите. Переводы с тегом «Кредит», которые добавите после этого, вычтутся сами. Когда Дарина что-то потратит или погасит — просто впишите новую сумму.</p>
+    ${st.debt ? '<div class="chips"><button class="chip" data-act="clearDebt">Убрать карточку долга</button></div>' : ''}`);
+}
+function saveDebt(){
+  const v = parseFloat((document.getElementById('f-debt').value || '').replace(/\s/g, '').replace(',', '.'));
+  st.debt = v > 0 ? {amount: v, date: todayISO(), afterId: idc} : null;
+  closeSheet(); render();
+}
 function opRow(o){
   const c = catOf(o.catId);
   const t = tagOf(o.tagId);
@@ -823,10 +853,11 @@ function opRow(o){
 
 function homeView(list){
   const inc = sumUsd(list, 'income');
-  const exp = sumUsd(list, 'expense');
-  const bal = inc - exp;
-  const top = catRows(list, 'expense', false, true);
   const cred = list.filter(isCreditOp).reduce((a,o) => a + o.usd, 0);
+  const exp = sumUsd(list, 'expense');
+  /* Погашение кредита — не трата, в баланс не входит */
+  const bal = inc - (exp - cred);
+  const top = catRows(list, 'expense', false, true);
   return `${periodBlock(true)}
     <div class="home-body${st.slideDir ? ' from-' + st.slideDir : ''}">
     <div class="card center balance"><small>Баланс</small><b class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${usd0(Math.abs(bal))}</b></div>
@@ -834,6 +865,7 @@ function homeView(list){
       <div class="card"><small>Доходы</small><b class="pos">${usd0(inc)}</b></div>
       <div class="card"><small>Расходы</small><b class="neg">${usd0(exp - cred)}</b>${cred > 0 ? `<div class="credit"><small>Кредит</small><b>${usd0(cred)}</b></div>` : ''}</div>
     </div>
+    ${debtCard()}
     <h3 class="center">На что ушло</h3>
     <div>${top.html}</div>
     ${st.mode === 'month' ? `<div class="card">${repCal(OPS)}</div>` : ''}
@@ -1156,7 +1188,7 @@ function render(){
   saveState();
   if (st.view === 'home' && (st.mode === 'year' || st.mode === 'all')) st.mode = 'month';
   const list = OPS.filter(inPeriod);
-  const bal = Math.round((sumUsd(list, 'income') - sumUsd(list, 'expense')) * 100);
+  const bal = Math.round((sumUsd(list, 'income') - sumUsd(list, 'expense') + list.filter(isCreditOp).reduce((a,o) => a + o.usd, 0)) * 100);
   document.body.dataset.pulse = !pulseOn || bal === 0 ? 'off' : bal < 0 ? 'neg' : 'pos';
   const views = {
     home: () => homeView(list),
@@ -2061,7 +2093,7 @@ function pdfDeck(from, to, list){
 }
 
 function backupJson(){
-  const data = {CAT, TAGS, CUR, OPS, budgets: st.budgets, showBudgets: st.showBudgets};
+  const data = {CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, showBudgets: st.showBudgets};
   download(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}), `finance-backup-${new Date().toISOString().slice(0, 10)}.json`);
 }
 function restoreJson(f){
@@ -2071,7 +2103,7 @@ function restoreJson(f){
       const d = JSON.parse(r.result);
       if (!Array.isArray(d.CAT) || !Array.isArray(d.OPS)) throw new Error('bad');
       CAT = d.CAT; TAGS = d.TAGS || []; CUR = d.CUR || CUR; OPS = d.OPS;
-      st.budgets = d.budgets || {}; st.showBudgets = d.showBudgets !== false;
+      st.budgets = d.budgets || {}; st.debt = d.debt || null; st.showBudgets = d.showBudgets !== false;
       render();
       alert('Данные загружены. Фото из резервной копии не входят: они хранятся только на том телефоне, где были добавлены.');
     } catch (e) { alert('Этот файл не похож на резервную копию'); }
@@ -2147,6 +2179,7 @@ const H = {
   },
   saveOp, delOp, delPhoto, viewPhoto, closePhoto,
   openBudgets(){ drawBudgets(); },
+  openDebt(){ drawDebt(); }, saveDebt, clearDebt(){ st.debt = null; closeSheet(); render(); },
   copyBudgets, saveBudgets,
   toggleBud(){ st.showBudgets = !st.showBudgets; render(); },
   togglePulse(){ pulseOn = !pulseOn; try { localStorage.setItem('finance-preview-pulse', pulseOn ? 'on' : 'off'); } catch (e) {} render(); },
@@ -2213,10 +2246,10 @@ document.addEventListener('change', e => {
 /* ---------- Сохранение на телефоне ----------
    При первом запуске данных ещё нет: приложение берёт примеры и данные из Excel (см. выше).
    После этого хранятся только ваши изменения. */
-const STORE_KEY = 'finance-preview-data';
+const STORE_KEY = 'finance-preview-135'
 function saveState(){
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({CAT, TAGS, CUR, OPS, budgets: st.budgets, showBudgets: st.showBudgets, defCur: st.defCur, idc, ratesDate: RATES_DATE, ratesAll: RATES_ALL}));
+    localStorage.setItem(STORE_KEY, JSON.stringify({CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, showBudgets: st.showBudgets, defCur: st.defCur, idc, ratesDate: RATES_DATE, ratesAll: RATES_ALL}));
   } catch (e) { /* места нет: данные останутся до закрытия приложения */ }
 }
 function loadState(){
@@ -2224,20 +2257,21 @@ function loadState(){
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
   if (!d) return;
   CAT = d.CAT; TAGS = d.TAGS; CUR = d.CUR; OPS = d.OPS;
-  st.budgets = d.budgets; st.showBudgets = d.showBudgets; st.defCur = d.defCur || 'USD'; RATES_DATE = d.ratesDate || null; RATES_ALL = d.ratesAll || {};
+  st.budgets = d.budgets; st.debt = d.debt || null; st.showBudgets = d.showBudgets; st.defCur = d.defCur || 'USD'; RATES_DATE = d.ratesDate || null; RATES_ALL = d.ratesAll || {};
   idc = Math.max(idc, d.idc || 0, ...OPS.map(o => o.id).filter(n => typeof n === 'number'));
 }
 loadState();
 /* ПРЕДПРОСМОТР: примерные данные, если своих ещё нет */
 (function(){
-  let has = false; try { has = !!localStorage.getItem(STORE_KEY); } catch (e) {}
+  let has=false; try { has = !!localStorage.getItem(STORE_KEY); } catch(e){}
   if (has) return;
   const d = new Date(), ym = d.toISOString().slice(0,7), day = n => ym + '-' + String(Math.min(n, d.getDate())).padStart(2,'0');
-  CAT.push({id:'eD', name:'Дарине', icon:'gift', type:'expense'});
+  CAT.push({id:'eD', name:'Дарине', icon:'heart', type:'expense'},{id:'eK', name:'Поездка в Киев', icon:'other', type:'expense'},{id:'eI', name:'Ипотека', icon:'building', type:'expense'});
   TAGS.push({id:'tK', name:'Кредит', catId:'eD'});
-  const mk = (id, type, catId, v, date, tagId) => ({id, type, catId, tagId, amount: v, cur: 'USD', usd: v, date, note: 'пример'});
-  OPS.push(mk(9101,'income','i1',3200,day(1)), mk(9102,'expense','eD',1325,day(26),'tK'), mk(9103,'expense','e1',420,day(5)),
-           mk(9104,'expense','e6',90,day(12)), mk(9105,'expense','e9',35,day(26)), mk(9106,'expense','e7',60,day(20)));
+  const mk = (id, type, catId, v, date, tagId) => ({id, type, catId, tagId, amount: v, cur: 'USD', usd: v, date, note: ''});
+  OPS.push(mk(101,'income','i1',1450,day(1)), mk(102,'expense','eD',1360,day(26),'tK'), mk(103,'expense','eD',7.70,day(3)),
+    mk(104,'expense','eK',580.61,day(8)), mk(105,'expense','eI',573,day(10)), mk(106,'expense','e1',87.44,day(12)), mk(107,'expense','e9',127.25,day(15)));
+  idc = 107;
 })();
 
 /* «Пульс баланса»: по умолчанию выключен, выбор хранится на телефоне */
