@@ -840,7 +840,8 @@ function drawDebt(){
     <div class="brow"><span>Сколько должны сейчас, $</span><input id="f-debt" type="text" inputmode="decimal" value="${st.debt ? Math.max(0, Math.round(debtLeft().left)) : ''}" placeholder="0" aria-label="Сумма долга"></div>
     <p class="sub">Посмотрите сумму в приложении банка и впишите. Переводы с тегом «Кредит», которые добавите после этого, вычтутся сами. Когда Дарина что-то потратит или погасит — просто впишите новую сумму.</p>
     <div class="chips">${st.debt ? '<button class="chip" data-act="clearDebt">Долг закрыт — убрать карточку</button>' : '<button class="chip" data-act="clearDebt">Не показывать на главной</button>'}</div>
-    <p class="sub">Убранную карточку можно вернуть в настройках: «Долг по кредиту».</p>`);
+    <p class="sub">Убранную карточку можно вернуть в настройках: «Долг по кредиту».</p>
+    ${(st.debtLog || []).length ? `<div class="chips"><button class="chip" data-act="clearDebtLog">Стереть историю долга (${st.debtLog.length})</button></div><p class="sub">История — точки на графике «По месяцам» в Отчётах. За один день сохраняется только последняя вписанная сумма.</p>` : ''}`);
 }
 /* Долг на конец дня end: последняя вписанная сумма до этой даты минус погашения после неё */
 function debtAt(end){
@@ -890,7 +891,8 @@ function saveDebt(){
   const now = new Date();
   st.debt = v > 0 ? {amount: v, date: todayISO(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, afterId: idc} : null;
   /* История сумм долга — для линии на графике «По месяцам» */
-  if (st.debt) { st.debtLog = (st.debtLog || []).concat([st.debt]); }
+  /* за один день хранится только последняя сумма — пробные цифры не копятся */
+  if (st.debt) { st.debtLog = (st.debtLog || []).filter(e => e.date !== st.debt.date).concat([st.debt]); }
   if (st.debt) st.debtOff = false;
   closeSheet(); render();
 }
@@ -2243,6 +2245,7 @@ const H = {
   saveOp, delOp, delPhoto, viewPhoto, closePhoto,
   openBudgets(){ drawBudgets(); },
   openDebt(){ drawDebt(); }, saveDebt, clearDebt(){ st.debt = null; st.debtOff = true; closeSheet(); render(); },
+  clearDebtLog(){ st.debtLog = st.debt ? [st.debt] : []; closeSheet(); render(); },
   copyBudgets, saveBudgets,
   toggleBud(){ st.showBudgets = !st.showBudgets; render(); },
   togglePulse(){ pulseOn = !pulseOn; try { localStorage.setItem('finance-preview-pulse', pulseOn ? 'on' : 'off'); } catch (e) {} render(); },
@@ -2309,7 +2312,7 @@ document.addEventListener('change', e => {
 /* ---------- Сохранение на телефоне ----------
    При первом запуске данных ещё нет: приложение берёт примеры и данные из Excel (см. выше).
    После этого хранятся только ваши изменения. */
-const STORE_KEY = 'finance-preview-137'
+const STORE_KEY = 'finance-preview-137b'
 function saveState(){
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({CAT, TAGS, CUR, OPS, budgets: st.budgets, debt: st.debt || null, debtLog: st.debtLog || [], debtOff: !!st.debtOff, showBudgets: st.showBudgets, defCur: st.defCur, idc, ratesDate: RATES_DATE, ratesAll: RATES_ALL}));
