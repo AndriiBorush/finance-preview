@@ -406,6 +406,7 @@ let tab = 'w', choose = null, calM = null;
 function render() {
   const y = window.scrollY;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#ttl').style.fontSize = tab === 'w' && db.active ? '20px' : '';
   if (tab === 'w') renderWorkout();
   if (tab === 'h') renderHistory();
   renderDock();
