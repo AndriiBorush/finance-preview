@@ -75,7 +75,7 @@ const fmtHM = sec => { const m = Math.round(sec / 60); return Math.floor(m / 60)
 const fnum = n => Math.round(n).toLocaleString('ru');
 const dlt = (a, b, unit = '') => { const d = Math.round(a - b); return d > 0 ? `<i class="up">+${fnum(d)}${unit} к прошлому периоду</i>` : d < 0 ? `<i class="dn">−${fnum(-d)}${unit} к прошлому периоду</i>` : `<i>как в прошлом периоде</i>`; };
 
-function deckHtml(from, to, list) {
+function deckHtml(from, to, list, shots = []) {
   const st = reportStats(list);
   const len = to - from;
   const prevList = db.sessions.filter(s => s.start >= +from - len && s.start < +from);
@@ -133,6 +133,13 @@ function deckHtml(from, to, list) {
       return `<div class="dk-ch"><div class="dk-chh"><span>${EXM[e.id].n}</span><b>${fw(a)} → ${fw(b)} кг ${b > a ? `<i class="up">+${fw(b - a)}</i>` : ''}</b></div>${lineSvg(p)}</div>`;
     }).join('') + `</div>`);
   }
+  // 5. фото «До» и «После» за месяцы периода — в самом конце
+  for (const m of shots) {
+    const cell = (x, lbl) => x
+      ? `<div class="dk-ph"><img src="${x.src}" width="${x.w}" height="${x.h}"><span>${lbl}</span></div>`
+      : `<div class="dk-ph none"><span>${lbl}</span><em>нет фото</em></div>`;
+    page('Фото: до и после · ' + m.label, `<div class="dk-pair">${cell(m.before, 'До')}${cell(m.after, 'После')}</div>`);
+  }
   return pages.join('');
 }
 function lineSvg(p) {
@@ -167,8 +174,25 @@ function calendarsHtml(from, to, list) {
 
 // окно просмотра отчёта и сохранение
 let deckPdf = null;
-function showDeck(from, to, list) {
-  const html = deckHtml(from, to, list);
+// фото месяцев периода: картинки как data-адреса с размером, вписанным в рамку 470×540
+async function periodShots(from, to) {
+  const m = slotsByMonth(), out = [];
+  const fit = p => new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => { const k = Math.min(470 / img.naturalWidth, 540 / img.naturalHeight); res({ src: r.result, w: Math.round(img.naturalWidth * k), h: Math.round(img.naturalHeight * k) }); }; img.onerror = () => res(null); img.src = r.result; };
+    r.onerror = () => res(null);
+    r.readAsDataURL(p.blob);
+  });
+  for (let d = new Date(from); d < to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const k = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+    const o = m[k];
+    if (!o || (!o.before && !o.after)) continue;
+    out.push({ label: MONTHS[d.getMonth()] + ' ' + d.getFullYear(), before: o.before ? await fit(o.before) : null, after: o.after ? await fit(o.after) : null });
+  }
+  return out;
+}
+async function showDeck(from, to, list) {
+  const html = deckHtml(from, to, list, await periodShots(from, to));
   const name = 'Тренировки — ' + periodLabel(from, to);
   closeDeck();
   const v = document.createElement('div');
