@@ -202,6 +202,7 @@ async function showDeck(from, to, list) {
     <div class="pv-foot"><p class="pv-hint" id="pv-hint">Собираю PDF…</p><button class="big" id="pv-save" disabled style="opacity:.5">Сохранить PDF</button></div>`;
   document.body.appendChild(v);
   v.querySelector('#pvx').onclick = closeDeck;
+  swipeClose(v, v.querySelector('.pv-scroll'), closeDeck);
   v.querySelector('#pv-save').onclick = shareDeck;
   fitDeck();
   deckPdf = null;
@@ -214,7 +215,7 @@ async function showDeck(from, to, list) {
 }
 function fitDeck() { const d = document.getElementById('deck'); if (d) d.style.zoom = Math.min(1, (window.innerWidth - 16) / 1123); }
 window.addEventListener('resize', fitDeck);
-function closeDeck() { const v = document.getElementById('pdfview'); if (v) v.remove(); const r = document.getElementById('deck-render'); if (r) r.remove(); }
+function closeDeck() { const v = document.getElementById('pdfview'); if (v) { if (v.dataset.gone) setTimeout(() => v.remove(), 280); else v.remove(); } const r = document.getElementById('deck-render'); if (r) r.remove(); }
 // «Поделиться» — сразу по нажатию: iPhone разрешает его только в момент нажатия
 async function shareDeck() {
   if (!deckPdf) return;

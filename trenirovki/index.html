@@ -78,7 +78,7 @@ body.sheeted .restfix{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .sheet .hd h2{margin:0;font-size:20px;font-weight:650}
 .sheet .hd .x{width:40px;height:40px;border-radius:20px;background:var(--card2);display:grid;place-items:center;font-size:20px;color:var(--muted)}
 .sheet .bd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(env(safe-area-inset-bottom) + 100px)}
-.fig{width:100%;aspect-ratio:200/160;border-radius:20px;background:var(--card);display:block}
+.fig{pointer-events:none;width:100%;aspect-ratio:200/160;border-radius:20px;background:var(--card);display:block}
 .exname{font-size:24px;font-weight:700;margin:14px 0 2px;letter-spacing:-.3px}
 .exmeta{color:var(--muted);font-size:15px}
 .cue{margin:10px 0 0;font-size:15px;color:#c6cad3}
@@ -157,7 +157,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .card .cn{padding:8px 10px 0;font-size:14px;font-weight:650;line-height:1.2}
 .pdfbtn{width:auto;padding:0 14px;font-size:14px;font-weight:650;color:var(--gold)}
 /* отчёт PDF */
-#pdfview{position:fixed;inset:0;z-index:45;background:#22252c;display:flex;flex-direction:column;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#pdfview{transition:transform .28s cubic-bezier(.2,.8,.2,1);position:fixed;inset:0;z-index:45;background:#22252c;display:flex;flex-direction:column;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #pdfview .pv-head{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--bg)}
 #pdfview .pv-head button{color:var(--gold);font-size:16px;width:70px;text-align:left}
 #pdfview .pv-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
@@ -250,7 +250,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 </style>
 </head>
 <body>
-<header><h1 id="ttl">Тренировка</h1><div id="hr"></div></header>
+<header><h1 id="ttl"></h1><div id="hr"></div></header>
 <main id="main"></main>
 <div class="dock" id="dock"></div>
 <nav id="nav">
@@ -266,7 +266,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 6;
+const VERSION = 7;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -362,13 +362,7 @@ function openSheet(title, fill, opt = {}) {
   el.querySelector('h2').textContent = title;
   const sh = { el, bd: el.querySelector('.bd'), fill, onClose: opt.onClose, refresh() { const y = this.bd.scrollTop; this.fill(this); this.bd.scrollTop = y; } };
   el.querySelector('.x').onclick = () => closeTop();
-  // свайп вниз по шапке
-  const hd = el.querySelector('.hd');
-  let y0 = null;
-  hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; y0 = e.clientY; el.style.transition = 'none'; hd.setPointerCapture(e.pointerId); });
-  hd.addEventListener('pointermove', e => { if (y0 === null) return; const dy = Math.max(0, e.clientY - y0); el.style.transform = `translateY(${dy}px)`; });
-  const end = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; el.style.transition = ''; el.style.transform = ''; if (dy > 90) closeTop(); };
-  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  swipeClose(el, sh.bd, () => closeTop());
   document.body.appendChild(el);
   stack.push(sh);
   document.body.classList.add('sheeted');
@@ -376,10 +370,45 @@ function openSheet(title, fill, opt = {}) {
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
   return sh;
 }
+// закрыть окно свайпом: влево, вправо или вниз (вниз — когда окно прокручено к началу)
+function swipeClose(el, scroller, close) {
+  let x0, y0, dir = null, startTop = 0;
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('.pstrip,input')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dir = null;
+    startTop = scroller ? scroller.scrollTop : 0;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (x0 === null || x0 === undefined) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!dir) {
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : (dy > 0 && startTop <= 0 ? 'y' : 'none');
+      if (dir !== 'none') el.style.transition = 'none';
+    }
+    if (dir === 'x') { el.style.transform = `translateX(${dx}px)`; e.preventDefault(); }
+    else if (dir === 'y') { if (scroller && scroller.scrollTop > 0) { dir = 'none'; el.style.transform = ''; return; } el.style.transform = `translateY(${Math.max(0, dy)}px)`; e.preventDefault(); }
+  }, { passive: false });
+  el.addEventListener('touchend', e => {
+    if (!dir || dir === 'none') { dir = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    el.style.transition = '';
+    if (dir === 'x' && Math.abs(dx) > Math.min(110, window.innerWidth * 0.28)) {
+      el.style.transform = `translateX(${dx > 0 ? 100 : -100}%)`;
+      el.dataset.gone = '1';
+      close();
+    } else if (dir === 'y' && dy > 110) {
+      el.style.transform = 'translateY(100%)';
+      el.dataset.gone = '1';
+      close();
+    } else el.style.transform = '';
+    dir = null;
+  });
+}
 function closeTop() {
   const sh = stack.pop();
   if (!sh) return;
-  sh.el.classList.remove('in');
+  if (!sh.el.dataset.gone) sh.el.classList.remove('in');
   if (sh.anim) cancelAnimationFrame(sh.anim);
   setTimeout(() => sh.el.remove(), 300);
   if (sh.onClose) sh.onClose();
@@ -527,14 +556,12 @@ function renderWorkout() {
     $('#addEx').onclick = () => pickExercise(a.type);
     return;
   }
-  $('#ttl').textContent = 'Тренировка';
+  $('#ttl').textContent = '';
   $('#hr').innerHTML = `<button class="iconbtn" id="gear">${ICON.gear}</button>`;
   $('#gear').onclick = openSettings;
   const type = choose || db.next;
-  const last = db.sessions[db.sessions.length - 1];
   let html = '';
   html += `<div class="seg">${['A', 'B'].map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}">${db.next === t ? '<i>следующая</i>' : ''}<b>${TYPE_NAME[t]}</b></button>`).join('')}</div>`;
-  if (last) html += `<p class="note">Прошлая: ${dshort(last.start)} · ${fmtDur((last.end - last.start) / 1000)}</p>`;
   html += `<div class="list" id="list">` + db.prog[type].map((id, i) => {
     const ex = EXM[id];
     const l = lastFor(id);
