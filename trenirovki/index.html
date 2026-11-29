@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Тренировки">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Тренировки</title>
+<style>
+:root{--bg:#0b0d12;--card:#12151c;--card2:#181c25;--line:#1f232d;--text:#eef0f4;--muted:#8a909c;--gold:#d6b48a;--orange:#f0a35e;--green:#4cc38a;--red:#e5484d;--blue:#7aa2f7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+body{min-height:calc(100vh + 1px);min-height:calc(100lvh + 1px)}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;background:rgba(11,13,18,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.pv header{top:22px}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.4px}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+.clock{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gold)}
+main{padding:calc(env(safe-area-inset-top) + 74px) 16px calc(env(safe-area-inset-bottom) + 160px)}
+.pv main{padding-top:calc(env(safe-area-inset-top) + 96px)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;align-items:flex-start;height:calc(56px + env(safe-area-inset-bottom));padding:6px 8px 0;transform:translateZ(0);background:rgba(11,13,18,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);padding:2px 0}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--gold)}
+.dock{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5;padding:8px 16px 10px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(to top,rgba(11,13,18,.97) 70%,rgba(11,13,18,0))}
+.big{width:100%;height:54px;border-radius:16px;background:var(--gold);color:#14110c;font-size:17px;font-weight:650}
+.big.dark{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.seg{display:flex;gap:8px;margin:4px 0 16px}
+.seg button{flex:1;text-align:left;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-height:72px}
+.seg button b{display:block;font-size:20px;margin-bottom:3px}
+.seg button span{font-size:13px;color:var(--muted);line-height:1.25;display:block}
+.seg button.on{border-color:var(--gold);background:#1a1813}
+.seg button.on b{color:var(--gold)}
+.seg i{font-style:normal;font-size:11px;color:var(--gold);float:right;margin-top:6px}
+.note{color:var(--muted);font-size:14px;margin:0 2px 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);position:relative;transition:transform .15s}
+.row.drag{transition:none;z-index:3;background:var(--card2);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.row .th{width:64px;height:51px;border-radius:10px;background:#0e1016;flex:none}
+.row .tx{flex:1;min-width:0}
+.row .nm{font-size:16px;font-weight:560;line-height:1.2}
+.row .sb{font-size:13px;color:var(--muted);margin-top:3px}
+.row.done{border-color:rgba(76,195,138,.35)}
+.row.done .sb{color:var(--green)}
+.row.skip{opacity:.45}
+.row.skip .nm{text-decoration:line-through}
+.grip{width:34px;height:44px;display:grid;place-items:center;color:#4a505c;touch-action:none;flex:none}
+.grip svg{width:20px;height:20px}
+.pill{font-size:12px;padding:7px 10px;border-radius:10px;background:var(--card2);color:var(--muted);border:1px solid var(--line);flex:none}
+.pill.on{color:var(--text)}
+.add{width:100%;padding:14px;border-radius:16px;border:1px dashed #2c313c;color:var(--muted);margin-top:10px;font-size:15px}
+.banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#1a1813;border:1px solid #3a3224;color:var(--gold);font-size:14px;margin-bottom:14px}
+/* таймер отдыха */
+.restfix{position:fixed;left:16px;right:16px;z-index:30;bottom:calc(56px + env(safe-area-inset-bottom) + 72px)}
+.restfix.low{bottom:calc(56px + env(safe-area-inset-bottom) + 10px)}
+body.sheeted .restfix{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.rest{box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--card2);border:1px solid var(--line);position:relative;overflow:hidden}
+.rest .bar{position:absolute;left:0;top:0;bottom:0;background:rgba(214,180,138,.13);transition:width .25s linear}
+.rest .lbl{position:relative;flex:1;font-size:14px;color:var(--muted)}
+.rest .tm{position:relative;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text);margin-right:4px}
+.rest button{position:relative;height:38px;min-width:46px;padding:0 10px;border-radius:11px;background:#232834;font-size:14px}
+.rest.end{border-color:var(--green)}
+.rest.end .bar{background:rgba(76,195,138,.18)}
+.rest.end .tm{color:var(--green)}
+/* окна */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.in{transform:none}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 12px 6px 16px;flex:none;touch-action:none}
+.pv .sheet .hd{padding-top:calc(env(safe-area-inset-top) + 30px)}
+.sheet .hd h2{margin:0;font-size:20px;font-weight:650}
+.sheet .hd .x{width:40px;height:40px;border-radius:20px;background:var(--card2);display:grid;place-items:center;font-size:20px;color:var(--muted)}
+.sheet .bd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(env(safe-area-inset-bottom) + 100px)}
+.fig{width:100%;aspect-ratio:200/160;border-radius:20px;background:var(--card);display:block}
+.exname{font-size:24px;font-weight:700;margin:14px 0 2px;letter-spacing:-.3px}
+.exmeta{color:var(--muted);font-size:15px}
+.cue{margin:10px 0 0;font-size:15px;color:#c6cad3}
+.last{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card);font-size:14px;color:var(--muted)}
+.last b{color:var(--text);font-weight:560}
+.sets{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.set{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.set.ok{border-color:rgba(76,195,138,.45);background:#101a16}
+.set .n{width:22px;text-align:center;color:var(--muted);font-size:14px}
+.step{flex:1;display:flex;align-items:center;background:#0d1016;border-radius:11px;height:44px}
+.step button{width:34px;height:44px;font-size:22px;color:var(--muted)}
+.step input{flex:1;min-width:0;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:18px;font-weight:600;text-align:center;outline:none;padding:0}
+.step input::placeholder{color:#4b515d}
+.step small{font-size:11px;color:var(--muted);margin-right:2px}
+.chk{width:46px;height:44px;border-radius:12px;background:#232834;display:grid;place-items:center;flex:none}
+.chk svg{width:22px;height:22px;color:var(--muted)}
+.set.ok .chk{background:var(--green)}
+.set.ok .chk svg{color:#06140d}
+.lnk{display:flex;gap:10px;margin-top:10px}
+.lnk button{flex:1;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:14px}
+.act{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.act button{height:50px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:16px}
+.act .warn{color:var(--red)}
+.act .pri{background:var(--gold);color:#14110c;border:0;font-weight:650}
+h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:22px 2px 10px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card);font-size:14px}
+.hist span:first-child{color:var(--muted);flex:none}
+.hist span:last-child{text-align:right}
+/* история */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.tile b{display:block;font-size:24px;font-weight:700}
+.tile span{font-size:12px;color:var(--muted)}
+.cal{margin-top:14px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{font-size:17px;text-transform:capitalize}
+.calh button{width:40px;height:36px;border-radius:10px;background:var(--card2);color:var(--muted);font-size:18px}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid7 .wd{font-size:11px;color:var(--muted);padding:4px 0}
+.grid7 .d{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:14px;color:#c9ccd3;position:relative}
+.grid7 .d.today{box-shadow:inset 0 0 0 1.5px #3a404c}
+.grid7 .d.A{background:var(--gold);color:#14110c;font-weight:700}
+.grid7 .d.B{background:var(--blue);color:#0b1020;font-weight:700}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px;justify-content:center}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.cnt{margin-left:auto;text-align:right;flex:none}
+.cnt b{display:block;font-size:20px}
+.cnt span{font-size:11px;color:var(--muted)}
+.chart{width:100%;height:150px;border-radius:16px;background:var(--card);display:block;margin-top:12px}
+/* фото */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pgrid button{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--card);position:relative}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid span{position:absolute;left:6px;bottom:5px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+.empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:15px;line-height:1.45}
+.viewer{display:flex;gap:6px}
+.viewer figure{flex:1;margin:0}
+.viewer img{width:100%;border-radius:14px;display:block;background:var(--card)}
+.viewer figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chips button.on{border-color:var(--gold);color:var(--gold)}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;padding:16px 12px calc(env(safe-area-inset-bottom) + 12px)}
+.dlg .box{width:100%;border-radius:20px;background:#171a22;padding:18px 16px 12px;border:1px solid var(--line)}
+.dlg h4{margin:0 0 6px;font-size:18px}
+.dlg p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
+.dlg .bt{display:flex;flex-direction:column;gap:8px}
+.dlg .bt button{height:50px;border-radius:14px;background:var(--card2);font-size:16px}
+.dlg .bt .pri{background:var(--gold);color:#14110c;font-weight:650}
+.dlg .bt .warn{color:var(--red)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:50;background:#232834;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.pvbar{position:fixed;top:0;left:0;right:0;z-index:60;height:22px;background:#ff8a1f;color:#1a0d00;font-size:12px;font-weight:700;text-align:center;line-height:22px}
+.ver{text-align:center;color:#4b515d;font-size:12px;margin-top:24px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Тренировка</h1><div id="hr"></div></header>
+<main id="main"></main>
+<div class="dock" id="dock"></div>
+<nav id="nav">
+  <button data-tab="w" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Тренировка</button>
+  <button data-tab="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>История</button>
+  <button data-tab="p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.5-2h4.4l1.5 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg>Фото</button>
+</nav>
+<div class="restfix" id="restfix"></div>
+<div class="toast" id="toast"></div>
+<script src="figs.js"></script>
+<script>
+// Копия для предпросмотра ставит здесь true (своя память, без офлайн-режима)
+const PREVIEW = true;
+const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
+const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
+const VERSION = 1;
+const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
+const DEFAULT_PROG = {
+  A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
+  B: ['pulldown', 'bbrow', 'dbrow', 'pullover', 'curl', 'hammer', 'legraise'],
+};
+const TYPE_NAME = { A: 'Грудь, плечи, трицепс', B: 'Спина, бицепс' };
+const LETTER = { A: 'А', B: 'Б' };
+const $ = s => document.querySelector(s);
+const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+const MON_G = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+// ---------- данные ----------
+let db;
+function load() {
+  try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+  if (!db || typeof db !== 'object') db = {};
+  db.prog = db.prog || JSON.parse(JSON.stringify(DEFAULT_PROG));
+  db.sessions = db.sessions || [];
+  db.rest = db.rest || 90;
+  db.next = db.next || 'A';
+  db.active = db.active || null;
+  db.restEnd = db.restEnd || null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Не удалось сохранить'); } }
+load();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+const pad = n => String(n).padStart(2, '0');
+const dkey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dshort = ms => { const d = new Date(ms); return d.getDate() + ' ' + MON_G[d.getMonth()]; };
+const fmtClock = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s); };
+const fmtDur = sec => { const m = Math.round(sec / 60); return m < 60 ? m + ' мин' : Math.floor(m / 60) + ' ч ' + pad(m % 60) + ' мин'; };
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+const fw = w => (w === null || w === undefined || w === '') ? '' : String(Math.round(w * 100) / 100).replace('.', ',');
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
+const setsTxt = sets => sets.map(s => (s.w ? fw(s.w) + '×' : '') + (s.r || 0)).join(' · ');
+
+function doneSets(item) { return (item.sets || []).filter(s => s.done); }
+// последний раз, когда упражнение делали (не в текущей тренировке)
+function lastFor(id) {
+  for (let i = db.sessions.length - 1; i >= 0; i--) {
+    const it = db.sessions[i].items.find(x => x.id === id);
+    if (it && doneSets(it).length) return { s: db.sessions[i], it };
+  }
+  return null;
+}
+function statsFor(id) {
+  let count = 0, best = 0;
+  const list = [];
+  for (const s of db.sessions) {
+    const it = s.items.find(x => x.id === id);
+    if (!it) continue;
+    const ds = doneSets(it);
+    if (!ds.length) continue;
+    count++;
+    const mx = Math.max(0, ...ds.map(x => x.w || 0));
+    best = Math.max(best, mx);
+    list.push({ s, ds, mx });
+  }
+  return { count, best, list };
+}
+
+// ---------- мелочи интерфейса ----------
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+function figSvg(ex, k = 1, cls = '') { return `<svg class="${cls}" viewBox="0 0 200 160">${FIG.svg(ex, k)}</svg>`; }
+const ICON = {
+  grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+
+// свои окна вопроса (системные на iPhone не работают)
+function ask(title, text, buttons) {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.className = 'dlg';
+    d.innerHTML = `<div class="box"><h4>${title}</h4>${text ? `<p>${text}</p>` : ''}<div class="bt">${buttons.map((b, i) => `<button data-i="${i}" class="${b.cls || ''}">${b.t}</button>`).join('')}</div></div>`;
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) { d.remove(); res(buttons[+b.dataset.i].v); }
+      else if (e.target === d) { d.remove(); res(null); }
+    });
+    document.body.appendChild(d);
+  });
+}
+
+// окна стопкой: новое поверх, крестик и свайп вниз закрывают верхнее
+const stack = [];
+function openSheet(title, fill, opt = {}) {
+  const el = document.createElement('div');
+  el.className = 'sheet';
+  el.innerHTML = `<div class="hd"><h2></h2><button class="x">✕</button></div><div class="bd"></div>`;
+  el.querySelector('h2').textContent = title;
+  const sh = { el, bd: el.querySelector('.bd'), fill, onClose: opt.onClose, refresh() { const y = this.bd.scrollTop; this.fill(this); this.bd.scrollTop = y; } };
+  el.querySelector('.x').onclick = () => closeTop();
+  // свайп вниз по шапке
+  const hd = el.querySelector('.hd');
+  let y0 = null;
+  hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; y0 = e.clientY; el.style.transition = 'none'; hd.setPointerCapture(e.pointerId); });
+  hd.addEventListener('pointermove', e => { if (y0 === null) return; const dy = Math.max(0, e.clientY - y0); el.style.transform = `translateY(${dy}px)`; });
+  const end = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; el.style.transition = ''; el.style.transform = ''; if (dy > 90) closeTop(); };
+  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  document.body.appendChild(el);
+  stack.push(sh);
+  document.body.classList.add('sheeted');
+  fill(sh);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  return sh;
+}
+function closeTop() {
+  const sh = stack.pop();
+  if (!sh) return;
+  sh.el.classList.remove('in');
+  if (sh.anim) cancelAnimationFrame(sh.anim);
+  setTimeout(() => sh.el.remove(), 300);
+  if (sh.onClose) sh.onClose();
+  if (stack.length) stack[stack.length - 1].refresh(); else { document.body.classList.remove('sheeted'); render(); }
+}
+function closeAll() { while (stack.length) { const sh = stack.pop(); if (sh.anim) cancelAnimationFrame(sh.anim); sh.el.remove(); } document.body.classList.remove('sheeted'); render(); }
+
+// живой рисунок: поза плавно ходит туда-обратно
+function animate(sh, ex, svgEl) {
+  const t0 = performance.now();
+  const step = now => {
+    const ph = ((now - t0) / 2600) % 1;
+    let k = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+    k = Math.min(1, Math.max(0, (k - 0.1) / 0.8));
+    k = k * k * (3 - 2 * k);
+    svgEl.innerHTML = FIG.svg(ex, k);
+    sh.anim = requestAnimationFrame(step);
+  };
+  sh.anim = requestAnimationFrame(step);
+}
+
+// ---------- звук ----------
+let actx = null;
+function unlockAudio() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+}
+document.addEventListener('touchend', unlockAudio, { passive: true });
+document.addEventListener('click', unlockAudio);
+function beep() {
+  if (!actx) return;
+  try {
+    const t = actx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = i === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, t + i * 0.28);
+      g.gain.exponentialRampToValueAtTime(0.5, t + i * 0.28 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.28 + 0.22);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t + i * 0.28); o.stop(t + i * 0.28 + 0.25);
+    }
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+
+// экран не гаснет во время тренировки (если телефон умеет)
+let wake = null;
+async function keepAwake() {
+  try { if (db.active && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); tick(); } });
+
+// ---------- тренировка ----------
+function startWorkout(type) {
+  const items = db.prog[type].map(id => {
+    const last = lastFor(id);
+    const ex = EXM[id];
+    const sets = last ? doneSets(last.it).map(s => ({ w: s.w, r: s.r, done: false }))
+      : Array.from({ length: ex.sets }, () => ({ w: null, r: null, done: false }));
+    return { id, skip: false, sets };
+  });
+  db.active = { id: Date.now(), type, start: Date.now(), items };
+  db.restEnd = null;
+  save();
+  keepAwake();
+  render();
+}
+function startRest(sec) {
+  db.restDur = sec || db.rest;
+  db.restEnd = Date.now() + db.restDur * 1000;
+  db.restBeeped = false;
+  save();
+  renderDock();
+}
+function stopRest() { db.restEnd = null; save(); renderDock(); }
+
+async function finishWorkout() {
+  const a = db.active;
+  const nDone = a.items.reduce((s, it) => s + doneSets(it).length, 0);
+  if (!nDone) {
+    const v = await ask('Завершить тренировку?', 'Ни одного подхода не отмечено — сохранять нечего.', [{ t: 'Удалить тренировку', v: 'del', cls: 'warn' }, { t: 'Продолжить', v: null }]);
+    if (v === 'del') { db.active = null; db.restEnd = null; save(); render(); }
+    return;
+  }
+  const v = await ask('Завершить тренировку?', `Время: ${fmtDur((Date.now() - a.start) / 1000)} · подходов: ${nDone}`, [{ t: 'Завершить и сохранить', v: 'ok', cls: 'pri' }, { t: 'Продолжить', v: null }, { t: 'Удалить без сохранения', v: 'del', cls: 'warn' }]);
+  if (v === 'del') {
+    const v2 = await ask('Удалить тренировку?', 'Все отметки этой тренировки пропадут.', [{ t: 'Удалить', v: 'y', cls: 'warn' }, { t: 'Отмена', v: null }]);
+    if (v2) { db.active = null; db.restEnd = null; save(); render(); }
+    return;
+  }
+  if (v !== 'ok') return;
+  const s = { id: a.id, type: a.type, start: a.start, end: Date.now(), items: a.items.map(it => ({ id: it.id, skip: it.skip || !doneSets(it).length, sets: doneSets(it).map(x => ({ w: x.w, r: x.r, done: true })) })) };
+  db.sessions.push(s);
+  db.next = a.type === 'A' ? 'B' : 'A';
+  db.active = null;
+  db.restEnd = null;
+  save();
+  if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+  render();
+  showSession(s, true);
+}
+
+// ---------- экраны ----------
+let tab = 'w', choose = null, calM = null;
+function render() {
+  const y = window.scrollY;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'w') renderWorkout();
+  if (tab === 'h') renderHistory();
+  if (tab === 'p') renderPhotos();
+  renderDock();
+  window.scrollTo(0, y);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  if (tab === b.dataset.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  tab = b.dataset.tab; render(); window.scrollTo(0, 0);
+});
+
+function itemSub(it) {
+  const ex = EXM[it.id];
+  if (it.skip) return 'Пропущено';
+  const d = doneSets(it).length, all = it.sets.length;
+  if (!d) return `${all} × ${ex.reps}`;
+  const lw = doneSets(it).slice(-1)[0].w;
+  return `${d === all ? '✓ ' : ''}Подходы ${d} из ${all}${lw ? ' · ' + fw(lw) + ' кг' : ''}`;
+}
+
+function renderWorkout() {
+  const a = db.active;
+  const main = $('#main');
+  if (a) {
+    $('#ttl').textContent = 'Тренировка ' + LETTER[a.type];
+    $('#hr').innerHTML = `<div class="clock" id="clock">${fmtClock((Date.now() - a.start) / 1000)}</div>`;
+    main.innerHTML = `<p class="note">${TYPE_NAME[a.type]}. Нажми на упражнение — отметишь подходы. ☰ — поменять порядок.</p><div class="list" id="list">` +
+      a.items.map((it, i) => {
+        const ex = EXM[it.id];
+        const all = doneSets(it).length && doneSets(it).length === it.sets.length;
+        return `<div class="row ${it.skip ? 'skip' : ''} ${all ? 'done' : ''}" data-i="${i}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${itemSub(it)}</div></div><button class="pill ${it.skip ? 'on' : ''}" data-skip="${i}">${it.skip ? 'Вернуть' : 'Пропуск'}</button><div class="grip">${ICON.grip}</div></div>`;
+      }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>`;
+    main.querySelectorAll('[data-skip]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const it = a.items[+b.dataset.skip];
+      it.skip = !it.skip; save(); render();
+    });
+    bindRows(a.items, i => openExercise(i), arr => { a.items = arr; db.prog[a.type] = arr.map(x => x.id); save(); });
+    $('#addEx').onclick = () => pickExercise(a.type);
+    return;
+  }
+  $('#ttl').textContent = 'Тренировка';
+  $('#hr').innerHTML = `<button class="iconbtn" id="gear">${ICON.gear}</button>`;
+  $('#gear').onclick = openSettings;
+  const type = choose || db.next;
+  const last = db.sessions[db.sessions.length - 1];
+  let html = '';
+  const lp = lastPhotoDate;
+  if (db.sessions.length >= 3 && (lp === null || Date.now() - lp > 30 * 864e5)) html += `<button class="banner" id="phb">📸 Пора сделать фото прогресса</button>`;
+  html += `<div class="seg">${['A', 'B'].map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}">${db.next === t ? '<i>следующая</i>' : ''}<b>${LETTER[t]}</b><span>${TYPE_NAME[t]}</span></button>`).join('')}</div>`;
+  if (last) html += `<p class="note">Прошлая: ${LETTER[last.type]} · ${dshort(last.start)} · ${fmtDur((last.end - last.start) / 1000)}</p>`;
+  html += `<div class="list" id="list">` + db.prog[type].map((id, i) => {
+    const ex = EXM[id];
+    const l = lastFor(id);
+    const sub = l ? 'Было: ' + setsTxt(doneSets(l.it)) : `${ex.sets} × ${ex.reps}`;
+    return `<div class="row" data-i="${i}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${sub}</div></div><div class="grip">${ICON.grip}</div></div>`;
+  }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>`;
+  main.innerHTML = html;
+  main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { choose = b.dataset.t; render(); });
+  if ($('#phb')) $('#phb').onclick = () => { tab = 'p'; render(); };
+  bindRows(db.prog[type], i => openExerciseInfo(db.prog[type][i], type), arr => { db.prog[type] = arr; save(); });
+  $('#addEx').onclick = () => pickExercise(type);
+}
+
+// нажатие по строке и перетаскивание за ☰
+function bindRows(arr, onTap, onReorder) {
+  const list = $('#list');
+  list.querySelectorAll('.row').forEach(row => {
+    row.addEventListener('click', e => { if (e.target.closest('.grip') || e.target.closest('[data-skip]')) return; onTap(+row.dataset.i); });
+    const grip = row.querySelector('.grip');
+    let y0 = null, idx, h, rows, target;
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      y0 = e.clientY; idx = +row.dataset.i; target = idx;
+      rows = [...list.querySelectorAll('.row')];
+      h = row.offsetHeight + 8;
+      row.classList.add('drag');
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', e => {
+      if (y0 === null) return;
+      const dy = e.clientY - y0;
+      row.style.transform = `translateY(${dy}px)`;
+      target = Math.max(0, Math.min(rows.length - 1, idx + Math.round(dy / h)));
+      rows.forEach((r, j) => {
+        if (j === idx) return;
+        let sh = 0;
+        if (target > idx && j > idx && j <= target) sh = -h;
+        if (target < idx && j < idx && j >= target) sh = h;
+        r.style.transform = sh ? `translateY(${sh}px)` : '';
+      });
+    });
+    const end = () => {
+      if (y0 === null) return;
+      y0 = null;
+      row.classList.remove('drag');
+      rows.forEach(r => r.style.transform = '');
+      if (target !== idx) {
+        const copy = arr.slice();
+        const [m] = copy.splice(idx, 1);
+        copy.splice(target, 0, m);
+        onReorder(copy);
+      }
+      render();
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  });
+}
+
+function renderDock() {
+  const dock = $('#dock');
+  const a = db.active;
+  const rf = $('#restfix');
+  rf.classList.toggle('low', tab !== 'w');
+  rf.innerHTML = a && db.restEnd ? `<div class="rest" id="rest"><div class="bar" id="rbar"></div><span class="lbl" id="rlbl">Отдых</span><span class="tm" id="rtm"></span><button id="rm">−15</button><button id="rp">+15</button><button id="rx">✕</button></div>` : '';
+  if ($('#rest')) {
+    $('#rm').onclick = () => { db.restEnd = Math.max(Date.now(), db.restEnd - 15000); db.restDur = Math.max(15, db.restDur - 15); save(); tick(); };
+    $('#rp').onclick = () => { db.restEnd = Math.max(Date.now(), db.restEnd) + 15000; db.restDur += 15; db.restBeeped = false; save(); tick(); };
+    $('#rx').onclick = stopRest;
+    $('#rlbl').onclick = $('#rtm').onclick = restMenu;
+  }
+  if (tab !== 'w') { dock.innerHTML = ''; dock.style.display = 'none'; tick(); return; }
+  dock.style.display = '';
+  dock.innerHTML = a ? `<button class="big dark" id="fin">Завершить тренировку</button>` : `<button class="big" id="go">Начать тренировку ${LETTER[choose || db.next]}</button>`;
+  if ($('#go')) $('#go').onclick = () => startWorkout(choose || db.next);
+  if ($('#fin')) $('#fin').onclick = finishWorkout;
+  tick();
+}
+async function restMenu() {
+  const opts = [45, 60, 90, 120, 150, 180];
+  const v = await ask('Время отдыха', 'Сколько отдыхать между подходами (запомню).', opts.map(s => ({ t: fmtClock(s) + (s === db.rest ? '  ✓' : ''), v: s })));
+  if (v) { db.rest = v; startRest(v); }
+}
+
+// раз в четверть секунды: часы тренировки и таймер отдыха
+function tick() {
+  const a = db.active;
+  if (!a) return;
+  const c = document.getElementById('clock');
+  if (c) c.textContent = fmtClock((Date.now() - a.start) / 1000);
+  const rtm = document.getElementById('rtm');
+  if (db.restEnd && rtm) {
+    const left = (db.restEnd - Date.now()) / 1000;
+    const rest = $('#rest');
+    if (left <= 0) {
+      rtm.textContent = '0:00';
+      $('#rlbl').textContent = 'Пора! Следующий подход';
+      rest.classList.add('end');
+      $('#rbar').style.width = '100%';
+      if (!db.restBeeped) { db.restBeeped = true; save(); if (left > -5) beep(); }
+    } else {
+      rtm.textContent = fmtClock(Math.ceil(left));
+      $('#rlbl').textContent = 'Отдых';
+      rest.classList.remove('end');
+      $('#rbar').style.width = (100 * (1 - left / (db.restDur || db.rest))) + '%';
+    }
+  }
+}
+setInterval(tick, 250);
+
+// окно упражнения во время тренировки
+function openExercise(i) {
+  const a = db.active;
+  const it = a.items[i];
+  const ex = EXM[it.id];
+  const sh = openSheet(LETTER[a.type] + ' · ' + (i + 1) + ' из ' + a.items.length, sh => {
+    if (!sh.built) {
+      sh.built = true;
+      const l = lastFor(it.id);
+      sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div><div class="exmeta">${ex.m} · ${ex.sets} × ${ex.reps}</div><p class="cue">${ex.cue}</p>` +
+        (l ? `<div class="last">Прошлый раз, ${dshort(l.s.start)}: <b>${setsTxt(doneSets(l.it))}</b></div>` : '') +
+        `<div class="sets" id="sets"></div><div class="lnk"><button id="addSet">＋ Подход</button><button id="delSet">− Подход</button></div><div class="act" id="act"></div>`;
+      animate(sh, ex, sh.bd.querySelector('.fig'));
+      sh.bd.querySelector('#addSet').onclick = () => { const p = it.sets[it.sets.length - 1]; it.sets.push({ w: p ? p.w : null, r: p ? p.r : null, done: false }); save(); sh.refresh(); };
+      sh.bd.querySelector('#delSet').onclick = () => { if (it.sets.length > 1) { it.sets.pop(); save(); sh.refresh(); } };
+    }
+    const box = sh.bd.querySelector('#sets');
+    box.innerHTML = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}" data-j="${j}"><span class="n">${j + 1}</span>
+      <div class="step"><button data-d="-1" data-f="w">−</button><input data-f="w" inputmode="decimal" placeholder="—" value="${fw(s.w)}"><small>кг</small><button data-d="1" data-f="w">+</button></div>
+      <div class="step"><button data-d="-1" data-f="r">−</button><input data-f="r" inputmode="numeric" placeholder="—" value="${s.r ?? ''}"><small>раз</small><button data-d="1" data-f="r">+</button></div>
+      <button class="chk">${ICON.check}</button></div>`).join('');
+    box.querySelectorAll('.set').forEach(row => {
+      const s = it.sets[+row.dataset.j];
+      row.querySelectorAll('.step button').forEach(b => b.onclick = () => {
+        const f = b.dataset.f, d = +b.dataset.d;
+        if (f === 'w') s.w = Math.max(0, Math.round(((s.w || 0) + d * 1.25) * 100) / 100);
+        else s.r = Math.max(0, (s.r || 0) + d);
+        save(); sh.refresh();
+      });
+      row.querySelectorAll('input').forEach(inp => {
+        inp.onchange = () => { const f = inp.dataset.f; const v = num(inp.value); s[f] = v === null ? null : (f === 'r' ? Math.round(v) : v); save(); };
+        inp.onfocus = () => inp.select();
+      });
+      row.querySelector('.chk').onclick = () => {
+        // сначала забираем то, что набрано в полях
+        row.querySelectorAll('input').forEach(inp => { const f = inp.dataset.f; const v = num(inp.value); s[f] = v === null ? null : (f === 'r' ? Math.round(v) : v); });
+        if (!s.done && !s.r) { toast('Укажи, сколько раз'); return; }
+        s.done = !s.done;
+        if (s.done) {
+          it.skip = false;
+          for (const x of it.sets) if (!x.done) { if (x.w === null) x.w = s.w; if (x.r === null) x.r = s.r; }
+          startRest();
+        }
+        save(); sh.refresh();
+      };
+    });
+    const act = sh.bd.querySelector('#act');
+    const allDone = it.sets.every(x => x.done);
+    const nextI = a.items.findIndex((x, k) => k > i && !x.skip && !x.sets.every(z => z.done));
+    act.innerHTML = (allDone && nextI >= 0 ? `<button class="pri" id="nx">Дальше: ${EXM[a.items[nextI].id].n}</button>` : '') +
+      `<button id="sk">${it.skip ? 'Вернуть упражнение' : 'Пропустить упражнение'}</button>`;
+    if (act.querySelector('#nx')) act.querySelector('#nx').onclick = () => { closeTop(); openExercise(nextI); };
+    act.querySelector('#sk').onclick = () => { it.skip = !it.skip; save(); if (it.skip) closeTop(); else sh.refresh(); };
+  });
+}
+
+// упражнение вне тренировки: описание и история
+function openExerciseInfo(id, type) {
+  const ex = EXM[id];
+  openSheet(ex.m, sh => {
+    const st = statsFor(id);
+    sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div><div class="exmeta">${ex.m} · ${ex.sets} × ${ex.reps}</div><p class="cue">${ex.cue}</p>` +
+      exHistoryHtml(st) + (type ? `<div class="act"><button class="warn" id="rm">Убрать из тренировки ${LETTER[type]}</button></div>` : '');
+    animate(sh, ex, sh.bd.querySelector('.fig'));
+    const rm = sh.bd.querySelector('#rm');
+    if (rm) rm.onclick = async () => {
+      const v = await ask('Убрать упражнение?', `«${ex.n}» не будет в тренировке ${LETTER[type]}. История останется.`, [{ t: 'Убрать', v: 1, cls: 'warn' }, { t: 'Отмена', v: null }]);
+      if (v) { db.prog[type] = db.prog[type].filter(x => x !== id); save(); closeTop(); }
+    };
+  });
+}
+function exHistoryHtml(st) {
+  if (!st.count) return `<div class="last">Ещё не делал.</div>`;
+  let html = `<div class="sum" style="margin-top:14px"><div class="tile"><b>${st.count}</b><span>${plural(st.count, 'раз сделал', 'раза сделал', 'раз сделал')}</span></div><div class="tile"><b>${st.best ? fw(st.best) + ' кг' : '—'}</b><span>лучший вес</span></div></div>`;
+  const pts = st.list.filter(x => x.mx > 0);
+  if (pts.length >= 2) html += chartSvg(pts.map(x => ({ x: x.s.start, y: x.mx })));
+  html += `<h3>Последние разы</h3><div class="hist">` + st.list.slice(-12).reverse().map(x => `<div><span>${dshort(x.s.start)}</span><span>${setsTxt(x.ds)}</span></div>`).join('') + `</div>`;
+  return html;
+}
+function chartSvg(pts) {
+  const W = 340, H = 150, p = 22;
+  const ys = pts.map(q => q.y), mn = Math.min(...ys), mx = Math.max(...ys);
+  const lo = mn === mx ? mn - 1 : mn, hi = mn === mx ? mx + 1 : mx;
+  const X = i => p + (W - 2 * p) * (pts.length === 1 ? 0.5 : i / (pts.length - 1));
+  const Y = v => H - p - (H - 2 * p) * (v - lo) / (hi - lo);
+  const d = pts.map((q, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q.y).toFixed(1)).join(' ');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="none" stroke="#d6b48a" stroke-width="2.5" stroke-linejoin="round"/>` +
+    pts.map((q, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(q.y).toFixed(1)}" r="3.5" fill="#d6b48a"/>`).join('') +
+    `<text x="${p}" y="15" fill="#8a909c" font-size="11">лучший вес, кг: ${fw(mn)} → ${fw(pts[pts.length - 1].y)}</text></svg>`;
+}
+
+function pickExercise(type) {
+  const inProg = db.active ? db.active.items.map(x => x.id) : db.prog[type];
+  const rest = FIG.EX.filter(e => !inProg.includes(e.id));
+  openSheet('Добавить в ' + LETTER[type], sh => {
+    sh.bd.innerHTML = rest.length ? `<div class="list">` + rest.map(e => `<div class="row" data-id="${e.id}">${figSvg(e, 1, 'th')}<div class="tx"><div class="nm">${e.n}</div><div class="sb">${e.m}</div></div></div>`).join('') + `</div>` : `<div class="empty">Все упражнения уже в тренировке.</div>`;
+    sh.bd.querySelectorAll('.row').forEach(r => r.onclick = () => {
+      const id = r.dataset.id;
+      if (db.active) {
+        const ex = EXM[id], l = lastFor(id);
+        db.active.items.push({ id, skip: false, sets: l ? doneSets(l.it).map(s => ({ w: s.w, r: s.r, done: false })) : Array.from({ length: ex.sets }, () => ({ w: null, r: null, done: false })) });
+        db.prog[db.active.type] = db.active.items.map(x => x.id);
+      } else db.prog[type].push(id);
+      save(); closeTop(); toast('Добавлено');
+    });
+  });
+}
+
+// ---------- история ----------
+function renderHistory() {
+  $('#ttl').textContent = 'История';
+  $('#hr').innerHTML = '';
+  const S = db.sessions;
+  const now = new Date();
+  if (!calM) calM = { y: now.getFullYear(), m: now.getMonth() };
+  const monthCount = S.filter(s => { const d = new Date(s.start); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).length;
+  const totalSec = S.reduce((a, s) => a + (s.end - s.start) / 1000, 0);
+  let html = `<div class="tiles"><div class="tile"><b>${S.length}</b><span>всего</span></div><div class="tile"><b>${monthCount}</b><span>в этом месяце</span></div><div class="tile"><b>${S.length ? Math.round(totalSec / S.length / 60) : 0}</b><span>мин в среднем</span></div></div>`;
+  // календарь
+  const byDay = {};
+  for (const s of S) (byDay[dkey(s.start)] = byDay[dkey(s.start)] || []).push(s);
+  const first = new Date(calM.y, calM.m, 1);
+  const shift = (first.getDay() + 6) % 7;
+  const days = new Date(calM.y, calM.m + 1, 0).getDate();
+  const today = dkey(Date.now());
+  let cells = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(w => `<div class="wd">${w}</div>`).join('');
+  for (let i = 0; i < shift; i++) cells += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const k = calM.y + '-' + pad(calM.m + 1) + '-' + pad(d);
+    const ss = byDay[k];
+    cells += `<button class="d ${ss ? ss[ss.length - 1].type : ''} ${k === today ? 'today' : ''}" data-k="${k}">${d}</button>`;
+  }
+  html += `<div class="cal"><div class="calh"><button id="pm">‹</button><b>${MONTHS[calM.m]} ${calM.y}</b><button id="nm">›</button></div><div class="grid7">${cells}</div><div class="legend"><span><i style="background:var(--gold)"></i>А · ${TYPE_NAME.A.toLowerCase()}</span><span><i style="background:var(--blue)"></i>Б · ${TYPE_NAME.B.toLowerCase()}</span></div></div>`;
+  // сколько раз каждое упражнение
+  const ids = [...new Set([...db.prog.A, ...db.prog.B, ...S.flatMap(s => s.items.map(i => i.id))])].filter(id => EXM[id]);
+  const rows = ids.map(id => ({ id, st: statsFor(id) })).sort((a, b) => b.st.count - a.st.count);
+  html += `<h3>Сколько раз сделал</h3><div class="list">` + rows.map(r => {
+    const ex = EXM[r.id];
+    return `<div class="row" data-id="${r.id}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${r.st.best ? 'лучший ' + fw(r.st.best) + ' кг' : ex.m}</div></div><div class="cnt"><b>${r.st.count}</b><span>${plural(r.st.count, 'раз', 'раза', 'раз')}</span></div></div>`;
+  }).join('') + `</div>`;
+  $('#main').innerHTML = html;
+  $('#pm').onclick = () => { calM.m--; if (calM.m < 0) { calM.m = 11; calM.y--; } render(); };
+  $('#nm').onclick = () => { calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); };
+  document.querySelectorAll('.grid7 .d').forEach(b => b.onclick = () => { const ss = byDay[b.dataset.k]; if (ss) showSession(ss[ss.length - 1]); });
+  document.querySelectorAll('.list .row').forEach(r => r.onclick = () => openExerciseInfo(r.dataset.id));
+}
+
+function showSession(s, fresh) {
+  const d = new Date(s.start);
+  openSheet(fresh ? 'Готово 💪' : `${d.getDate()} ${MON_G[d.getMonth()]} · ${LETTER[s.type]}`, sh => {
+    const done = s.items.filter(i => doneSets(i).length);
+    const nSets = done.reduce((a, i) => a + doneSets(i).length, 0);
+    const ton = done.reduce((a, i) => a + doneSets(i).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0);
+    let html = `<div class="sum"><div class="tile"><b>${fmtDur((s.end - s.start) / 1000)}</b><span>время</span></div><div class="tile"><b>${done.length}</b><span>упражнений</span></div><div class="tile"><b>${nSets}</b><span>подходов</span></div><div class="tile"><b>${Math.round(ton).toLocaleString('ru')}</b><span>кг поднято всего</span></div></div>`;
+    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="hist">` + s.items.map(i => `<div><span>${EXM[i.id] ? EXM[i.id].n : i.id}</span><span>${doneSets(i).length ? setsTxt(doneSets(i)) : '<span style="color:#8a909c">пропуск</span>'}</span></div>`).join('') + `</div>`;
+    html += fresh ? `<div class="act"><button class="pri" id="ok">Отлично</button></div>` : `<div class="act"><button class="warn" id="del">Удалить тренировку</button></div>`;
+    sh.bd.innerHTML = html;
+    if (fresh) sh.bd.querySelector('#ok').onclick = closeTop;
+    else sh.bd.querySelector('#del').onclick = async () => {
+      const v = await ask('Удалить тренировку?', 'Она пропадёт из календаря и счётчиков.', [{ t: 'Удалить', v: 1, cls: 'warn' }, { t: 'Отмена', v: null }]);
+      if (v) { db.sessions = db.sessions.filter(x => x !== s); save(); closeTop(); }
+    };
+  });
+}
+
+// ---------- фото ----------
+let pdb = null, photos = [], lastPhotoDate = null;
+const urls = {};
+function openPdb() {
+  return new Promise((res, rej) => {
+    if (pdb) return res(pdb);
+    const r = indexedDB.open(PHOTO_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' });
+    r.onsuccess = () => { pdb = r.result; res(pdb); };
+    r.onerror = () => rej(r.error);
+  });
+}
+async function pStore(mode) { const d = await openPdb(); return d.transaction('p', mode).objectStore('p'); }
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function loadPhotos() {
+  try {
+    photos = await reqP((await pStore('readonly')).getAll());
+    photos.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    lastPhotoDate = photos.length ? new Date(photos[photos.length - 1].date + 'T12:00').getTime() : null;
+  } catch (e) { photos = []; }
+}
+const purl = p => urls[p.id] || (urls[p.id] = URL.createObjectURL(p.blob));
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    img.src = u;
+  });
+}
+async function addPhotos(files) {
+  let n = 0;
+  for (const f of files) {
+    try {
+      const blob = await shrink(f);
+      const st = await pStore('readwrite');
+      await reqP(st.put({ id: Date.now() + n, date: dkey(Date.now()), blob }));
+      n++;
+    } catch (e) { toast('Не получилось добавить фото'); }
+  }
+  await loadPhotos();
+  if (n) toast(n === 1 ? 'Фото добавлено' : 'Добавлено фото: ' + n);
+  render();
+}
+function renderPhotos() {
+  $('#ttl').textContent = 'Фото';
+  $('#hr').innerHTML = `<label class="iconbtn" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><input type="file" accept="image/*" multiple hidden id="pf"></label>`;
+  $('#pf').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addPhotos(fs); };
+  if (!photos.length) {
+    $('#main').innerHTML = `<div class="empty">Фото прогресса — раз в месяц, в одном месте и при одном свете.<br><br>Нажми ＋ вверху, чтобы добавить.</div>`;
+    return;
+  }
+  const groups = {};
+  for (const p of photos.slice().reverse()) { const k = p.date.slice(0, 7); (groups[k] = groups[k] || []).push(p); }
+  let html = '';
+  for (const k of Object.keys(groups)) {
+    const [y, m] = k.split('-');
+    html += `<h3>${MONTHS[+m - 1]} ${y}</h3><div class="pgrid">` + groups[k].map(p => `<button data-id="${p.id}"><img src="${purl(p)}" alt=""><span>${+p.date.slice(8)} ${MON_G[+m - 1]}</span></button>`).join('') + `</div>`;
+  }
+  $('#main').innerHTML = html;
+  document.querySelectorAll('.pgrid button').forEach(b => b.onclick = () => viewPhoto(+b.dataset.id));
+}
+function viewPhoto(id) {
+  let cmp = false;
+  openSheet('Фото', sh => {
+    const i = photos.findIndex(p => p.id === id);
+    const p = photos[i];
+    if (!p) { sh.bd.innerHTML = ''; return; }
+    const cap = q => { const d = new Date(q.date + 'T12:00'); return d.getDate() + ' ' + MON_G[d.getMonth()] + ' ' + d.getFullYear(); };
+    const first = photos[0];
+    sh.bd.innerHTML = `<div class="viewer">${cmp && first.id !== p.id ? `<figure><img src="${purl(first)}"><figcaption>${cap(first)}</figcaption></figure>` : ''}<figure><img src="${purl(p)}"><figcaption>${cap(p)}</figcaption></figure></div>
+      <div class="lnk"><button id="pv" ${i ? '' : 'disabled style="opacity:.35"'}>‹ Раньше</button><button id="nx" ${i < photos.length - 1 ? '' : 'disabled style="opacity:.35"'}>Позже ›</button></div>
+      <div class="act">${photos.length > 1 && first.id !== p.id ? `<button id="cmp">${cmp ? 'Показать одно' : 'Сравнить с первым'}</button>` : ''}<button class="warn" id="del">Удалить фото</button></div>`;
+    sh.bd.querySelector('#pv').onclick = () => { if (i > 0) { id = photos[i - 1].id; sh.refresh(); } };
+    sh.bd.querySelector('#nx').onclick = () => { if (i < photos.length - 1) { id = photos[i + 1].id; sh.refresh(); } };
+    if (sh.bd.querySelector('#cmp')) sh.bd.querySelector('#cmp').onclick = () => { cmp = !cmp; sh.refresh(); };
+    sh.bd.querySelector('#del').onclick = async () => {
+      const v = await ask('Удалить фото?', '', [{ t: 'Удалить', v: 1, cls: 'warn' }, { t: 'Отмена', v: null }]);
+      if (!v) return;
+      await reqP((await pStore('readwrite')).delete(p.id));
+      await loadPhotos();
+      closeTop();
+    };
+  });
+}
+
+// ---------- настройки и копия ----------
+function openSettings() {
+  openSheet('Настройки', sh => {
+    sh.bd.innerHTML = `<h3>Отдых между подходами</h3><div class="chips">${[45, 60, 90, 120, 150, 180].map(s => `<button data-s="${s}" class="${db.rest === s ? 'on' : ''}">${fmtClock(s)}</button>`).join('')}</div>
+      <h3>Копия данных</h3><p class="note">Всё хранится только в этой иконке на телефоне. Время от времени сохраняй копию в «Файлы».</p>
+      <div class="act" style="margin-top:0"><button id="bk">Сохранить копию</button><button id="rsb">Восстановить из копии</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>
+      <h3>Программа</h3><div class="act" style="margin-top:0"><button id="rp">Вернуть упражнения по умолчанию</button></div>
+      <div class="ver">Версия ${VERSION}</div>`;
+    sh.bd.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { db.rest = +b.dataset.s; save(); sh.refresh(); });
+    sh.bd.querySelector('#bk').onclick = backup;
+    sh.bd.querySelector('#rsb').onclick = () => sh.bd.querySelector('#rsf').click();
+    sh.bd.querySelector('#rsf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); };
+    sh.bd.querySelector('#rp').onclick = async () => {
+      const v = await ask('Вернуть программу?', 'Упражнения и порядок в А и Б станут как в начале. История не пропадёт.', [{ t: 'Вернуть', v: 1, cls: 'pri' }, { t: 'Отмена', v: null }]);
+      if (v) { db.prog = JSON.parse(JSON.stringify(DEFAULT_PROG)); save(); toast('Готово'); }
+    };
+  });
+}
+const toDataUrl = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+async function backup() {
+  const ph = [];
+  for (const p of photos) ph.push({ id: p.id, date: p.date, data: await toDataUrl(p.blob) });
+  const json = JSON.stringify({ app: 'trenirovki', v: 1, saved: Date.now(), data: db, photos: ph });
+  const name = 'Тренировки ' + dkey(Date.now()) + '.json';
+  const file = new File([json], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Копия сохранена');
+}
+async function restore(f) {
+  let o;
+  try { o = JSON.parse(await f.text()); } catch (e) { toast('Это не копия «Тренировок»'); return; }
+  if (!o || o.app !== 'trenirovki' || !o.data) { toast('Это не копия «Тренировок»'); return; }
+  const v = await ask('Восстановить из копии?', `Копия от ${dshort(o.saved)}: тренировок ${(o.data.sessions || []).length}, фото ${(o.photos || []).length}. Текущие данные заменятся.`, [{ t: 'Восстановить', v: 1, cls: 'pri' }, { t: 'Отмена', v: null }]);
+  if (!v) return;
+  localStorage.setItem(KEY, JSON.stringify(o.data));
+  load();
+  const st = await pStore('readwrite');
+  await reqP(st.clear());
+  for (const p of o.photos || []) {
+    const blob = await (await fetch(p.data)).blob();
+    await reqP((await pStore('readwrite')).put({ id: p.id, date: p.date, blob }));
+  }
+  await loadPhotos();
+  closeAll();
+  toast('Данные восстановлены');
+}
+
+// ---------- запуск ----------
+function seedPreview() {
+  // примерные тренировки за последние недели, чтобы было видно календарь и историю
+  if (db.sessions.length) return;
+  const base = { bench: 50, incline: 16, pecdeck: 30, dbpress: 14, lateral: 7.5, pushdown: 25, ohext: 12.5, crunch: 0, pulldown: 40, bbrow: 40, dbrow: 20, pullover: 15, curl: 25, hammer: 12.5, legraise: 0 };
+  let t = 'A';
+  for (let k = 9; k >= 1; k--) {
+    const start = Date.now() - k * 2.6 * 864e5 - 3600e3;
+    const step = 9 - k;
+    db.sessions.push({ id: start, type: t, start, end: start + (48 + k) * 60e3, items: DEFAULT_PROG[t].map(id => ({ id, skip: false, sets: [10, 9, 8].map(r => ({ w: base[id] ? base[id] + Math.floor(step / 3) * 2.5 : null, r: base[id] ? r : 15, done: true })) })) });
+    t = t === 'A' ? 'B' : 'A';
+  }
+  db.next = t;
+  save();
+}
+if (PREVIEW) {
+  document.body.classList.add('pv');
+  const b = document.createElement('div'); b.className = 'pvbar'; b.textContent = 'Предпросмотр · примерные данные'; document.body.appendChild(b);
+  seedPreview();
+}
+loadPhotos().then(render);
+render();
+keepAwake();
+if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
