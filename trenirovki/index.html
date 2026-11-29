@@ -139,6 +139,15 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .pstrip button{flex:none;width:96px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--card);position:relative}
 .pstrip img{width:100%;height:100%;object-fit:cover;display:block}
 .pstrip span{position:absolute;left:6px;bottom:5px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+.pmonths{display:flex;flex-direction:column;gap:14px}
+.pml{font-size:15px;font-weight:600;margin:0 2px 8px;text-transform:capitalize}
+.ppair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pslot{aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);position:relative;display:block;width:100%}
+.pslot img{width:100%;height:100%;object-fit:cover;display:block}
+.pslot span{position:absolute;left:10px;bottom:8px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 4px #000}
+.pslot.empty{border-style:dashed;border-color:#2c313c;display:grid;place-items:center}
+.pslot.empty b{font-size:30px;font-weight:300;color:var(--muted)}
+.pslot.empty span{color:var(--muted);text-shadow:none;left:0;right:0;text-align:center;bottom:14px}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .pgrid button{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--card);position:relative}
 .pgrid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -182,7 +191,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 2;
+const VERSION = 3;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -697,7 +706,6 @@ function renderHistory() {
     cells += `<button class="d ${ss ? ss[ss.length - 1].type : ''} ${k === today ? 'today' : ''}" data-k="${k}">${d}</button>`;
   }
   html += `<div class="cal"><div class="calh"><button id="pm">‹</button><b>${MONTHS[calM.m]} ${calM.y}</b><button id="nm">›</button></div><div class="grid7">${cells}</div><div class="legend"><span><i style="background:var(--gold)"></i>${TYPE_NAME.A}</span><span><i style="background:var(--blue)"></i>${TYPE_NAME.B}</span></div></div>`;
-  html += photosHtml();
   // сколько раз каждое упражнение
   const ids = [...new Set([...db.prog.A, ...db.prog.B, ...S.flatMap(s => s.items.map(i => i.id))])].filter(id => EXM[id]);
   const rows = ids.map(id => ({ id, st: statsFor(id) })).sort((a, b) => b.st.count - a.st.count);
@@ -705,6 +713,7 @@ function renderHistory() {
     const ex = EXM[r.id];
     return `<div class="row" data-id="${r.id}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${r.st.best ? 'лучший ' + fw(r.st.best) + ' кг' : ex.m}</div></div><div class="cnt"><b>${r.st.count}</b><span>${plural(r.st.count, 'раз', 'раза', 'раз')}</span></div></div>`;
   }).join('') + `</div>`;
+  html += photosHtml();
   $('#main').innerHTML = html;
   $('#pm').onclick = () => { calM.m--; if (calM.m < 0) { calM.m = 11; calM.y--; } render(); };
   $('#nm').onclick = () => { calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); };
@@ -769,45 +778,73 @@ function shrink(file) {
     img.src = u;
   });
 }
-async function addPhotos(files) {
-  let n = 0;
-  for (const f of files) {
-    try {
-      const blob = await shrink(f);
-      const st = await pStore('readwrite');
-      await reqP(st.put({ id: Date.now() + n, date: dkey(Date.now()), blob }));
-      n++;
-    } catch (e) { toast('Не получилось добавить фото'); }
+// месяц и место фото: «До» слева, «После» справа. У старых фото без места — по порядку.
+const curMonth = () => dkey(Date.now()).slice(0, 7);
+function slotsByMonth() {
+  const m = {};
+  for (const p of photos) {
+    const k = p.month || p.date.slice(0, 7);
+    const o = m[k] = m[k] || {};
+    const slot = p.slot || (!o.before ? 'before' : 'after');
+    o[slot] = p;
   }
-  await loadPhotos();
-  if (n) toast(n === 1 ? 'Фото добавлено' : 'Добавлено фото: ' + n);
-  render();
+  return m;
 }
-// фото прогресса — блок в «Истории»
+async function putPhoto(file, month, slot) {
+  try {
+    const blob = await shrink(file);
+    const old = photos.filter(p => (p.month || p.date.slice(0, 7)) === month && slotsByMonth()[month] && slotsByMonth()[month][slot] === p);
+    for (const p of old) await reqP((await pStore('readwrite')).delete(p.id));
+    await reqP((await pStore('readwrite')).put({ id: Date.now(), date: dkey(Date.now()), month, slot, blob }));
+    await loadPhotos();
+    toast('Фото сохранено');
+  } catch (e) { toast('Не получилось добавить фото'); }
+  if (stack.length) stack[stack.length - 1].refresh(); else render();
+}
+// одно скрытое поле выбора фото на всё приложение
+const picker = document.createElement('input');
+picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true;
+document.body.appendChild(picker);
+let pickFor = null;
+picker.onchange = () => { const f = picker.files[0]; picker.value = ''; if (f && pickFor) putPhoto(f, pickFor.month, pickFor.slot); };
+function pickPhoto(month, slot) { pickFor = { month, slot }; picker.click(); }
+
+// фото прогресса — в самом низу «Истории»: по месяцам, «До» и «После»
 function photosHtml() {
-  let html = `<div class="phead" id="photos"><h3>Фото прогресса</h3><label class="padd">＋ Добавить<input type="file" accept="image/*" multiple hidden id="pf"></label></div>`;
-  if (!photos.length) return html + `<div class="pempty">Раз в месяц, в одном месте и при одном свете — так будет видно, как меняешься.</div>`;
-  return html + `<div class="pstrip">` + photos.slice().reverse().map(p => { const d = new Date(p.date + 'T12:00'); return `<button data-id="${p.id}"><img src="${purl(p)}" alt=""><span>${d.getDate()} ${MON_G[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}</span></button>`; }).join('') + `</div>`;
+  const m = slotsByMonth();
+  const months = [...new Set([curMonth(), ...Object.keys(m)])].sort().reverse();
+  let html = `<h3 id="photos">Фото прогресса</h3><div class="pmonths">`;
+  for (const k of months) {
+    const [y, mo] = k.split('-');
+    const o = m[k] || {};
+    const cell = slot => {
+      const p = o[slot];
+      const lbl = slot === 'before' ? 'До' : 'После';
+      return p ? `<button class="pslot" data-id="${p.id}"><img src="${purl(p)}" alt=""><span>${lbl}</span></button>`
+        : `<button class="pslot empty" data-m="${k}" data-s="${slot}"><b>＋</b><span>${lbl}</span></button>`;
+    };
+    html += `<div class="pmon"><div class="pml">${MONTHS[+mo - 1]} ${y}</div><div class="ppair">${cell('before')}${cell('after')}</div></div>`;
+  }
+  return html + `</div>`;
 }
 function bindPhotos() {
-  const pf = $('#pf');
-  if (pf) pf.onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addPhotos(fs); };
-  document.querySelectorAll('.pstrip button').forEach(b => b.onclick = () => viewPhoto(+b.dataset.id));
+  document.querySelectorAll('.pslot').forEach(b => b.onclick = () => {
+    if (b.dataset.id) viewPhoto(+b.dataset.id);
+    else pickPhoto(b.dataset.m, b.dataset.s);
+  });
 }
 function viewPhoto(id) {
-  let cmp = false;
-  openSheet('Фото', sh => {
-    const i = photos.findIndex(p => p.id === id);
-    const p = photos[i];
+  openSheet('', sh => {
+    const p = photos.find(q => q.id === id);
     if (!p) { sh.bd.innerHTML = ''; return; }
-    const cap = q => { const d = new Date(q.date + 'T12:00'); return d.getDate() + ' ' + MON_G[d.getMonth()] + ' ' + d.getFullYear(); };
-    const first = photos[0];
-    sh.bd.innerHTML = `<div class="viewer">${cmp && first.id !== p.id ? `<figure><img src="${purl(first)}"><figcaption>${cap(first)}</figcaption></figure>` : ''}<figure><img src="${purl(p)}"><figcaption>${cap(p)}</figcaption></figure></div>
-      <div class="lnk"><button id="pv" ${i ? '' : 'disabled style="opacity:.35"'}>‹ Раньше</button><button id="nx" ${i < photos.length - 1 ? '' : 'disabled style="opacity:.35"'}>Позже ›</button></div>
-      <div class="act">${photos.length > 1 && first.id !== p.id ? `<button id="cmp">${cmp ? 'Показать одно' : 'Сравнить с первым'}</button>` : ''}<button class="warn" id="del">Удалить фото</button></div>`;
-    sh.bd.querySelector('#pv').onclick = () => { if (i > 0) { id = photos[i - 1].id; sh.refresh(); } };
-    sh.bd.querySelector('#nx').onclick = () => { if (i < photos.length - 1) { id = photos[i + 1].id; sh.refresh(); } };
-    if (sh.bd.querySelector('#cmp')) sh.bd.querySelector('#cmp').onclick = () => { cmp = !cmp; sh.refresh(); };
+    const month = p.month || p.date.slice(0, 7);
+    const m = slotsByMonth()[month] || {};
+    const slot = m.before === p ? 'before' : 'after';
+    const [y, mo] = month.split('-');
+    sh.el.querySelector('h2').textContent = (slot === 'before' ? 'До · ' : 'После · ') + MONTHS[+mo - 1] + ' ' + y;
+    sh.bd.innerHTML = `<div class="viewer"><figure><img src="${purl(p)}"></figure></div>
+      <div class="act"><button id="rep">Заменить фото</button><button class="warn" id="del">Удалить фото</button></div>`;
+    sh.bd.querySelector('#rep').onclick = () => { closeTop(); pickPhoto(month, slot); };
     sh.bd.querySelector('#del').onclick = async () => {
       const v = await ask('Удалить фото?', '', [{ t: 'Удалить', v: 1, cls: 'warn' }, { t: 'Отмена', v: null }]);
       if (!v) return;
@@ -839,7 +876,7 @@ function openSettings() {
 const toDataUrl = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
 async function backup() {
   const ph = [];
-  for (const p of photos) ph.push({ id: p.id, date: p.date, data: await toDataUrl(p.blob) });
+  for (const p of photos) ph.push({ id: p.id, date: p.date, month: p.month, slot: p.slot, data: await toDataUrl(p.blob) });
   const json = JSON.stringify({ app: 'trenirovki', v: 1, saved: Date.now(), data: db, photos: ph });
   const name = 'Тренировки ' + dkey(Date.now()) + '.json';
   const file = new File([json], name, { type: 'application/json' });
@@ -863,7 +900,7 @@ async function restore(f) {
   await reqP(st.clear());
   for (const p of o.photos || []) {
     const blob = await (await fetch(p.data)).blob();
-    await reqP((await pStore('readwrite')).put({ id: p.id, date: p.date, blob }));
+    await reqP((await pStore('readwrite')).put({ id: p.id, date: p.date, month: p.month, slot: p.slot, blob }));
   }
   await loadPhotos();
   closeAll();
