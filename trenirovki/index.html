@@ -112,6 +112,8 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .tile b{display:block;font-size:24px;font-weight:700}
+.tile b.hm{font-size:22px;white-space:nowrap}
+.tile b.hm small{font-size:13px;font-weight:500;color:var(--muted)}
 .tile span{font-size:12px;color:var(--muted)}
 .cal{margin-top:14px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -148,6 +150,13 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .pslot.empty{border-style:dashed;border-color:#2c313c;display:grid;place-items:center}
 .pslot.empty b{font-size:30px;font-weight:300;color:var(--muted)}
 .pslot.empty span{color:var(--muted);text-shadow:none;left:0;right:0;text-align:center;bottom:14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.card.skip{opacity:.4}
+.card .cf{width:100%;aspect-ratio:200/160;display:block;background:#0e1016}
+.card .cs{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:560;font-variant-numeric:tabular-nums}
+.card .cs span{display:inline-block;width:16px;color:var(--muted);font-weight:400}
+.card .sk{color:var(--muted);font-weight:400}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .pgrid button{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--card);position:relative}
 .pgrid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -191,7 +200,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 3;
+const VERSION = 4;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -458,8 +467,6 @@ function renderWorkout() {
   const type = choose || db.next;
   const last = db.sessions[db.sessions.length - 1];
   let html = '';
-  const lp = lastPhotoDate;
-  if (db.sessions.length >= 3 && (lp === null || Date.now() - lp > 30 * 864e5)) html += `<button class="banner" id="phb">📸 Пора сделать фото прогресса</button>`;
   html += `<div class="seg">${['A', 'B'].map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}">${db.next === t ? '<i>следующая</i>' : ''}<b>${TYPE_NAME[t]}</b></button>`).join('')}</div>`;
   if (last) html += `<p class="note">Прошлая: ${dshort(last.start)} · ${fmtDur((last.end - last.start) / 1000)}</p>`;
   html += `<div class="list" id="list">` + db.prog[type].map((id, i) => {
@@ -471,7 +478,6 @@ function renderWorkout() {
   }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>`;
   main.innerHTML = html;
   main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { choose = b.dataset.t; render(); });
-  if ($('#phb')) $('#phb').onclick = () => { tab = 'h'; render(); setTimeout(() => { const el = document.getElementById('photos'); if (el) window.scrollTo({ top: el.offsetTop - 90, behavior: 'smooth' }); }, 50); };
   bindRows(db.prog[type], i => openExerciseInfo(db.prog[type][i], type), arr => { db.prog[type] = arr; save(); });
   $('#addEx').onclick = () => pickExercise(type);
 }
@@ -688,9 +694,9 @@ function renderHistory() {
   const S = db.sessions;
   const now = new Date();
   if (!calM) calM = { y: now.getFullYear(), m: now.getMonth() };
-  const monthCount = S.filter(s => { const d = new Date(s.start); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).length;
-  const totalSec = S.reduce((a, s) => a + (s.end - s.start) / 1000, 0);
-  let html = `<div class="tiles"><div class="tile"><b>${S.length}</b><span>всего</span></div><div class="tile"><b>${monthCount}</b><span>в этом месяце</span></div><div class="tile"><b>${S.length ? Math.round(totalSec / S.length / 60) : 0}</b><span>мин в среднем</span></div></div>`;
+  const inMonth = S.filter(s => { const d = new Date(s.start); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); });
+  const mMin = Math.round(inMonth.reduce((a, s) => a + (s.end - s.start) / 1000, 0) / 60);
+  let html = `<div class="tiles"><div class="tile"><b>${S.length}</b><span>тренировок всего</span></div><div class="tile"><b>${inMonth.length}</b><span>в этом месяце</span></div><div class="tile"><b class="hm">${Math.floor(mMin / 60)}<small> ч </small>${mMin % 60}<small> мин</small></b><span>за этот месяц</span></div></div>`;
   // календарь
   const byDay = {};
   for (const s of S) (byDay[dkey(s.start)] = byDay[dkey(s.start)] || []).push(s);
@@ -729,7 +735,7 @@ function showSession(s, fresh) {
     const nSets = done.reduce((a, i) => a + doneSets(i).length, 0);
     const ton = done.reduce((a, i) => a + doneSets(i).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0);
     let html = `<div class="sum"><div class="tile"><b>${fmtDur((s.end - s.start) / 1000)}</b><span>время</span></div><div class="tile"><b>${done.length}</b><span>упражнений</span></div><div class="tile"><b>${nSets}</b><span>подходов</span></div><div class="tile"><b>${Math.round(ton).toLocaleString('ru')}</b><span>кг поднято всего</span></div></div>`;
-    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="hist">` + s.items.map(i => `<div><span>${EXM[i.id] ? EXM[i.id].n : i.id}</span><span>${doneSets(i).length ? setsTxt(doneSets(i)) : '<span style="color:#8a909c">пропуск</span>'}</span></div>`).join('') + `</div>`;
+    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="cards">` + s.items.filter(i => EXM[i.id]).map(i => { const ds = doneSets(i); return `<div class="card ${ds.length ? '' : 'skip'}">${figSvg(EXM[i.id], 1, 'cf')}<div class="cs">${ds.length ? ds.map((x, n) => `<div><span>${n + 1}</span>${x.w ? fw(x.w) + ' кг × ' : ''}${x.r || 0}</div>`).join('') : '<div class="sk">пропуск</div>'}</div></div>`; }).join('') + `</div>`;
     html += fresh ? `<div class="act"><button class="pri" id="ok">Отлично</button></div>` : `<div class="act"><button class="warn" id="del">Удалить тренировку</button></div>`;
     sh.bd.innerHTML = html;
     if (fresh) sh.bd.querySelector('#ok').onclick = closeTop;
