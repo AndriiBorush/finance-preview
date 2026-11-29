@@ -154,6 +154,66 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .card{border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .card.skip{opacity:.4}
 .card .cf{width:100%;aspect-ratio:200/160;display:block;background:#0e1016}
+.card .cn{padding:8px 10px 0;font-size:14px;font-weight:650;line-height:1.2}
+.pdfbtn{width:auto;padding:0 14px;font-size:14px;font-weight:650;color:var(--gold)}
+/* отчёт PDF */
+#pdfview{position:fixed;inset:0;z-index:45;background:#22252c;display:flex;flex-direction:column;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#pdfview .pv-head{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--bg)}
+#pdfview .pv-head button{color:var(--gold);font-size:16px;width:70px;text-align:left}
+#pdfview .pv-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
+#pdfview .pv-foot{background:var(--bg);padding:10px 16px calc(env(safe-area-inset-bottom) + 12px)}
+#pdfview .pv-hint{margin:0 0 8px;font-size:12px;color:var(--muted);text-align:center}
+#pdfview .dk-slide{margin:0 auto 10px;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.dk{width:1123px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.dk-slide{width:1123px;height:794px;box-sizing:border-box;background:#0b0d12;color:#eef0f4;padding:48px 60px;position:relative;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.dk-top{display:flex;justify-content:space-between;color:#8a909c;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+.dk-h{font-size:36px;font-weight:700;margin:12px 0 26px;letter-spacing:-.5px}
+.dk-big{font-size:64px;line-height:1.05;font-weight:800;color:#d6b48a;letter-spacing:-2px;margin:40px 0 40px}
+.dk-cover{background:radial-gradient(circle at 85% 10%,#2a2418 0,#0b0d12 55%)}
+.dk-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dk-k{background:#12151c;border:1px solid #1f232d;border-radius:22px;padding:22px 24px;min-height:150px}
+.dk-k b{display:block;font-size:46px;font-weight:750;letter-spacing:-1px}
+.dk-k small{font-size:20px;font-weight:500;color:#8a909c}
+.dk-k span{display:block;color:#8a909c;font-size:16px;margin-top:4px}
+.dk-k i{display:block;font-style:normal;font-size:14px;margin-top:10px;color:#8a909c}
+.dk i.up{color:#4cc38a;font-style:normal}
+.dk i.dn{color:#e5484d;font-style:normal}
+.dk-types{display:flex;gap:36px;margin-top:30px;font-size:18px;color:#c6cad3}
+.dk-types i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.dk-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.dk-card{background:#12151c;border:1px solid #1f232d;border-radius:18px;overflow:hidden;padding-bottom:12px}
+.dk-card svg{display:block;background:#0e1016;width:100%;height:auto}
+.dk-cn{font-size:16px;font-weight:650;padding:10px 14px 4px;line-height:1.25;min-height:40px}
+.dk-cc{font-size:14px;color:#c6cad3;padding:4px 14px 0}
+.dk-cc b{font-size:20px;color:#d6b48a}
+.dk-cw{font-size:14px;color:#8a909c;padding:4px 14px 0}
+.dk-two{display:grid;grid-template-columns:1.1fr 1fr;gap:44px}
+.dk-sub{font-size:14px;color:#8a909c;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px}
+.dk-bar{display:grid;grid-template-columns:90px 1fr 44px 44px;align-items:center;gap:12px;margin-bottom:16px;font-size:17px}
+.dk-bar div{height:22px;background:#12151c;border-radius:8px;overflow:hidden}
+.dk-bar div i{display:block;height:100%;border-radius:8px}
+.dk-bar b{text-align:right}
+.dk-bar em{font-style:normal;color:#8a909c;font-size:14px;text-align:right}
+.dk-fact{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #1f232d;font-size:16px}
+.dk-fact span{color:#8a909c}
+.dk-fact b{text-align:right;font-weight:600}
+.dk-cals{display:flex;gap:18px;margin-top:22px}
+.dk-cal{flex:1;max-width:200px}
+.dk-cal>div:first-child{font-size:14px;color:#c6cad3;margin-bottom:6px;text-transform:capitalize}
+.dk-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dk-g span{font-size:12px;color:#6b7280;text-align:center;line-height:24px;border-radius:50%}
+.dk-g span.A{background:#d6b48a;color:#14110c;font-weight:700}
+.dk-g span.B{background:#7aa2f7;color:#0b1020;font-weight:700}
+.dk-mbars{display:flex;align-items:flex-end;gap:8px;height:150px}
+.dk-mbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:#8a909c}
+.dk-mbars i{display:block;width:70%;background:#d6b48a;border-radius:6px 6px 2px 2px;min-height:2px}
+.dk-mbars b{color:#eef0f4;font-size:13px}
+.dk-charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dk-ch{background:#12151c;border:1px solid #1f232d;border-radius:18px;padding:16px 18px 6px}
+.dk-chh{display:flex;justify-content:space-between;font-size:16px;margin-bottom:6px}
+.dk-chh span{font-weight:650}
+.dk-chh b{color:#d6b48a;font-weight:600}
+.dk-ch svg{display:block;width:100%;height:auto}
 .card .cs{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:560;font-variant-numeric:tabular-nums}
 .card .cs span{display:inline-block;width:16px;color:var(--muted);font-weight:400}
 .card .sk{color:var(--muted);font-weight:400}
@@ -195,12 +255,13 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 <div class="restfix" id="restfix"></div>
 <div class="toast" id="toast"></div>
 <script src="figs.js"></script>
+<script src="report.js"></script>
 <script>
 // Копия для предпросмотра ставит здесь true (своя память, без офлайн-режима)
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 4;
+const VERSION = 5;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -690,7 +751,8 @@ function pickExercise(type) {
 // ---------- история ----------
 function renderHistory() {
   $('#ttl').textContent = 'История';
-  $('#hr').innerHTML = '';
+  $('#hr').innerHTML = `<button class="iconbtn pdfbtn" id="rep">PDF</button>`;
+  $('#rep').onclick = openReport;
   const S = db.sessions;
   const now = new Date();
   if (!calM) calM = { y: now.getFullYear(), m: now.getMonth() };
@@ -735,7 +797,7 @@ function showSession(s, fresh) {
     const nSets = done.reduce((a, i) => a + doneSets(i).length, 0);
     const ton = done.reduce((a, i) => a + doneSets(i).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0);
     let html = `<div class="sum"><div class="tile"><b>${fmtDur((s.end - s.start) / 1000)}</b><span>время</span></div><div class="tile"><b>${done.length}</b><span>упражнений</span></div><div class="tile"><b>${nSets}</b><span>подходов</span></div><div class="tile"><b>${Math.round(ton).toLocaleString('ru')}</b><span>кг поднято всего</span></div></div>`;
-    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="cards">` + s.items.filter(i => EXM[i.id]).map(i => { const ds = doneSets(i); return `<div class="card ${ds.length ? '' : 'skip'}">${figSvg(EXM[i.id], 1, 'cf')}<div class="cs">${ds.length ? ds.map((x, n) => `<div><span>${n + 1}</span>${x.w ? fw(x.w) + ' кг × ' : ''}${x.r || 0}</div>`).join('') : '<div class="sk">пропуск</div>'}</div></div>`; }).join('') + `</div>`;
+    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="cards">` + s.items.filter(i => EXM[i.id]).map(i => { const ds = doneSets(i); return `<div class="card ${ds.length ? '' : 'skip'}">${figSvg(EXM[i.id], 1, 'cf')}<div class="cn">${EXM[i.id].n}</div><div class="cs">${ds.length ? ds.map((x, n) => `<div><span>${n + 1}</span>${x.w ? fw(x.w) + ' кг × ' : ''}${x.r || 0}</div>`).join('') : '<div class="sk">пропуск</div>'}</div></div>`; }).join('') + `</div>`;
     html += fresh ? `<div class="act"><button class="pri" id="ok">Отлично</button></div>` : `<div class="act"><button class="warn" id="del">Удалить тренировку</button></div>`;
     sh.bd.innerHTML = html;
     if (fresh) sh.bd.querySelector('#ok').onclick = closeTop;
