@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Сетка 3D">
 <meta name="robots" content="noindex"><title>Сетка на балкон в 3D</title>
 <style>
 :root{color-scheme:light;--ink:#1c2733;--or:#c9401a}
@@ -25,9 +26,17 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 input{font:inherit;width:100px;height:44px;border:1px solid #93a1ad;border-radius:10px;padding:0 10px;text-align:right}
 li{margin-bottom:4px}ul{padding-left:20px;margin:6px 0}
+#fs{position:absolute;right:10px;top:calc(38px + env(safe-area-inset-top));z-index:4;background:#fffffff0;font-size:14px;padding:0 12px}
+#fn{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));gap:8px;align-items:center;justify-content:center;z-index:3}
+#fn span{background:#fffffff0;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.2;text-align:center}
+.full #p{display:none}.full #v{flex:1 1 100%}.full #fn{display:flex}.full #cams{bottom:calc(10px + env(safe-area-inset-bottom))}
+#fn button{background:#fffffff0;min-width:48px;font-size:22px}
+@media(max-height:500px){.full #fn{right:auto;bottom:calc(10px + env(safe-area-inset-bottom))}.full #cams{left:auto;right:max(10px,env(safe-area-inset-right))}#fn span{max-width:190px}.full #fs{right:max(10px,env(safe-area-inset-right))}}
 @media(min-width:800px){body{flex-direction:row}#v{flex:1}#p{flex:0 0 380px;padding-top:28px}}
 </style></head><body>
 <div id="v"><div id="warn">Размеры примерные, с фото. По ним не покупать</div>
+<button id="fs" aria-pressed="false">На весь экран</button>
+<div id="fn"><button id="fp" aria-label="Назад">‹</button><span id="ft"></span><button id="fx" aria-label="Дальше">›</button></div>
 <div id="cams"><button data-c="near">Крупно</button><button data-c="all">Весь балкон</button><button data-c="out">С улицы</button></div></div>
 <main id="p"><div id="nav"><button id="prev">Назад</button><span id="cnt"></span><button id="next">Дальше</button></div>
 <h1 id="t"></h1><div id="d"></div><p id="q" hidden></p>
@@ -156,7 +165,7 @@ function draw(){netM.opacity=Math.min(.75,Math.max(.3,2/C.position.distanceTo(ct
   const lw=o.e.offsetWidth;let X=Math.min(Math.max(4,x-12),w-lw-4),Y=y+10;while(used.some(u=>Math.abs(u[1]-Y)<28&&X<u[0]+u[2]+4&&u[0]<X+lw+4))Y+=29;used.push([X,Y,lw]);o.e.style.transform=`translate(${X}px,${Y}px)`})}
 function show(i,fly=true){step=Math.min(STEPS.length-1,Math.max(0,i));const s=STEPS[step];
  layers.forEach((g,k)=>{g.visible=k<=step;g.traverse(o=>{if(o.userData.only)o.visible=step===o.userData.only})});
- $('t').textContent=s.t;$('d').innerHTML=s.h;$('q').hidden=!s.q;$('q').textContent=s.q||'';$('cnt').textContent=`${step+1} из ${STEPS.length}`;$('prev').disabled=!step;$('next').disabled=step===STEPS.length-1;$('p').scrollTop=0;
+ $('t').textContent=$('ft').textContent=s.t;$('fp').disabled=!step;$('fx').disabled=step===STEPS.length-1;$('d').innerHTML=s.h;$('q').hidden=!s.q;$('q').textContent=s.q||'';$('cnt').textContent=`${step+1} из ${STEPS.length}`;$('prev').disabled=!step;$('next').disabled=step===STEPS.length-1;$('p').scrollTop=0;
  labs.forEach(o=>o.e.remove());labs=lab.filter(l=>l[0]===step).map(l=>{const e=document.createElement('div');e.className='l';e.innerHTML=`<b>${l[1]}</b><span>${l[2]}</span>`;v.append(e);return{e,p:l[3]}});
  R.shadowMap.needsUpdate=true;try{history.replaceState(null,'','#shag-'+step)}catch(e){}view(s.c,fly)}
 if(R){
@@ -166,7 +175,12 @@ if(R){
  const size=()=>{const w=v.clientWidth,h=v.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()};size();build();
  const h=()=>+(location.hash.match(/shag-(\d)/)||[])[1]||0;show(h(),false);
  let lw=v.clientWidth;const ro=new ResizeObserver(()=>{size();if(v.clientWidth!==lw){lw=v.clientWidth;view(cam,false)}else draw()});ro.observe(v);addEventListener('hashchange',()=>show(h()));
- $('prev').onclick=()=>show(step-1);$('next').onclick=()=>show(step+1);document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>view(b.dataset.c));
+ $('prev').onclick=()=>show(step-1);$('next').onclick=()=>show(step+1);$('fp').onclick=()=>show(step-1);$('fx').onclick=()=>show(step+1);
+ // iPhone не даёт странице настоящий полный экран, поэтому прячем панель; где можно, включаем и настоящий
+ const full=on=>{document.body.classList.toggle('full',on);$('fs').textContent=on?'Свернуть':'На весь экран';$('fs').setAttribute('aria-pressed',on);size();lw=v.clientWidth;view(cam,false)};
+ $('fs').onclick=()=>{const on=!document.body.classList.contains('full'),e=document.documentElement;full(on);try{const q=on?e.requestFullscreen&&e.requestFullscreen():document.fullscreenElement&&document.exitFullscreen();q&&q.catch(()=>{})}catch(x){}};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('full'))full(false)});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))full(false)});document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>view(b.dataset.c));
  [['iL','L'],['iH','H'],['iG','G']].forEach(([id,k])=>{const e=$(id);e.value=Math.round(S[k]*100);e.onchange=()=>{const n=Math.min(+e.max,Math.max(+e.min,+e.value||DEF[k]*100));e.value=n;S[k]=n/100;try{localStorage.setItem('setka3d',JSON.stringify(S))}catch(x){}build();const c=cam;show(step,false);view(c,false)}});
 }
 }</script></body></html>
