@@ -1,0 +1,172 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Сетка на балкон в 3D</title>
+<style>
+:root{color-scheme:light;--ink:#1c2733;--or:#c9401a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#fff;color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#v{position:relative;flex:1 1 56%;overflow:hidden;background:linear-gradient(#8fc3ec,#e3f0f8);touch-action:none}
+#v canvas{display:block}
+#warn{position:absolute;left:0;right:0;top:0;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#ffd9c7;color:#6b1f08;font-size:13px;text-align:center;z-index:3}
+#cams{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;justify-content:center;z-index:3}
+button{font:inherit;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:#e6ecf1;color:var(--ink);cursor:pointer}
+#cams button{background:#fffffff0;font-size:14px;padding:0 12px}
+button[aria-pressed=true],#next{background:var(--or)!important;color:#fff}
+button:disabled{opacity:.35}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #1b6fc2;outline-offset:2px}
+.l{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;pointer-events:none;font-size:13px;font-weight:600;white-space:nowrap;z-index:2}
+.l b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff}
+.l span{background:#fffffff0;border-radius:6px;padding:1px 6px}
+#p{flex:0 0 44%;overflow-y:auto;padding:14px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#nav{display:flex;gap:8px;align-items:center;margin-bottom:10px}#nav span{flex:1;text-align:center;font-size:14px;color:#51606d}
+h1{font-size:22px;line-height:1.15;margin:0 0 6px}p{margin:0 0 8px}
+#q{background:#fff0c9;border-radius:10px;padding:8px 12px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:22px;font-size:20px}details[open] summary::before{content:"–"}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+input{font:inherit;width:100px;height:44px;border:1px solid #93a1ad;border-radius:10px;padding:0 10px;text-align:right}
+li{margin-bottom:4px}ul{padding-left:20px;margin:6px 0}
+@media(min-width:800px){body{flex-direction:row}#v{flex:1}#p{flex:0 0 380px;padding-top:28px}}
+</style></head><body>
+<div id="v"><div id="warn">Размеры примерные, с фото. По ним не покупать</div>
+<div id="cams"><button data-c="near">Крупно</button><button data-c="all">Весь балкон</button><button data-c="out">С улицы</button></div></div>
+<main id="p"><div id="nav"><button id="prev">Назад</button><span id="cnt"></span><button id="next">Дальше</button></div>
+<h1 id="t"></h1><div id="d"></div><p id="q" hidden></p>
+<details id="sz"><summary>Размеры и количество</summary>
+<label for="iL">Длина перил, см<input id="iL" type="number" inputmode="numeric" min="200" max="1000"></label>
+<label for="iH">От перил до потолка, см<input id="iH" type="number" inputmode="numeric" min="80" max="250"></label>
+<label for="iG">Щель у жалюзи, см<input id="iG" type="number" inputmode="numeric" min="0" max="60"></label>
+<div id="qty"></div></details></main>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script>
+<script>{
+const $=i=>document.getElementById(i),v=$('v');
+const fail=m=>{const e=document.createElement('p');e.style.cssText='padding:80px 20px;text-align:center';e.textContent=m;v.append(e)};
+// размеры в метрах; меняются на странице
+const DEF={L:5,H:1.6,G:.12},S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('setka3d')||'{}'))}catch(e){}
+const RY=1.1,D=1.5,NZ=-.05,LW=.6,CELL=.03;
+const STEPS=[
+{t:'Балкон сейчас',h:'<p>Крути пальцем, приближай двумя. Кнопка «Дальше» ставит детали по порядку монтажа.</p><p>Справа жалюзи с оранжевой рамой, труба и стиралка, как на твоих фото.</p>',c:'all'},
+{t:'1. Анкеры с кольцом',h:'<p>В потолок вдоль края через 50 см и по одному в углах, в боковые стены. На них держится вся нагрузка.</p>',q:'Сверлим только бетон: потолок и стены. Не у самого края плиты, чтобы бетон не откололся.',c:'near'},
+{t:'2. Тросы и натяжители',h:'<p>Четыре троса по краям проёма: верх, низ и два бока. На конце каждого петля: коуш внутри, два зажима снаружи.</p><p>С одной стороны троса стоит натяжитель. Крутишь его, и трос натянут.</p>',c:'near'},
+{t:'3. Сетка',h:'<p>Одно полотно от перил до потолка и от стены до стены. Ячейка 3×3 см, в модели она в настоящем размере.</p>',q:'Верх полотна доводим до самого потолка, выше троса: щель сверху не больше 3 см.',c:'all'},
+{t:'4. Стяжки',h:'<p>Каждые 10–15 см: сетка к тросу, а внизу ещё и трос к перилам в обхват.</p>',q:'Проверь: есть ли щель между перилами и стеклом? Если нет, стяжка в обхват не пройдёт, и низ крепим иначе.',c:'near'},
+{t:'5. Щели у жалюзи и трубы',h:'<p>Сетка не кончается у оранжевой рамы, а идёт за жалюзи до самой стены. Так закрыты и жалюзи, и щель у трубы. Этот кусок показан оранжевым.</p>',q:'Уточнить по фото: хватит ли места на перилах, чтобы сетка прошла с внутренней стороны рамы.',c:'near'},
+{t:'6. Полка для котов',h:'<p>Доска 28 см внутри балкона, вровень с перилами, сверху коврик. Кронштейны прижаты хомутами к стойкам перил.</p>',q:'Проверь: пройдёт ли хомут вокруг стойки. И полка кончается до трубы, она короче перил.',c:'near'},
+{t:'Готово',h:'<p>Табурет помогает запрыгнуть на полку. Коты сидят у сетки, дышат и смотрят на улицу.</p><p>Посмотри ещё «С улицы»: так проще проверить, не осталось ли открытых мест.</p>',c:'all'}];
+let step=0,cam='all',R,scene,C,ctl,root,layers=[],labs=[],anim=0,netM;
+const lab=[];
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){fail(window.THREE?'Телефон не смог показать 3D. Открой ссылку в Safari.':'Не загрузилось. Проверь интернет и обнови страницу.')}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function build(){
+ if(root){scene.remove(root);root.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()})}
+ root=new THREE.Group();scene.add(root);layers=[0,1,2,3,4,5,6,7].map(()=>{const g=new THREE.Group();root.add(g);return g});lab.length=0;
+ const {L,H,G}=S,CY=RY+H,TY=CY-.045,BY=RY+.006,lx=L-G-LW;
+ const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.75,...o});
+ const steel=()=>M(0xaeb6bd,{metalness:.55,roughness:.35});
+ const add=(g,geo,mat,x,y,z,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=sh;g.add(m);return m};
+ const box=(g,w,h,d,mat,x,y,z,sh)=>add(g,new THREE.BoxGeometry(w,h,d),mat,x,y,z,sh);
+ const cyl=(g,r,a,b,mat)=>{const d=b.clone().sub(a),m=add(g,new THREE.CylinderGeometry(r,r,d.length(),10),mat,0,0,0);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m};
+ const wall=(g,w,h,mat,x,y,z,rx,ry)=>{const m=add(g,new THREE.PlaneGeometry(w,h),mat,x,y,z);m.castShadow=false;m.rotation.set(rx,ry,0);return m};
+ const inst=(g,geo,mat,pos)=>{const m=new THREE.InstancedMesh(geo,mat,pos.length),t=new THREE.Matrix4();pos.forEach((p,i)=>m.setMatrixAt(i,t.makeTranslation(...p)));m.frustumCulled=false;g.add(m);return m};
+ // --- балкон
+ const b=layers[0],grey=M(0x7d8996),dark=M(0x5b6675),white=M(0xeceeee);
+ const D2=D+.1,cz=D/2-.075;
+ wall(b,L,D2+.05,M(0xb9b2aa),L/2,0,cz,-Math.PI/2,0);
+ wall(b,L,D2+.05,M(0xd9d7d3),L/2,CY,cz,Math.PI/2,0);
+ wall(b,D2+.05,CY,dark,0,CY/2,cz,0,Math.PI/2);wall(b,D2+.05,CY,grey,L,CY/2,cz,0,-Math.PI/2);
+ const seam=[];for(let x=.6;x<L;x+=.6)seam.push(x,.002,.08,x,.002,D);for(let z=.6;z<D;z+=.6)seam.push(0,.002,z,L,.002,z);
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(seam,3));b.add(new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0x98918a})));
+ box(b,L,.12,.12,M(0xa39d96),L/2,.06,0);
+ box(b,L,.05,.15,M(0x8fa3b8,{metalness:.25,roughness:.4}),L/2,RY-.025,0);
+ const n=Math.max(1,Math.round(lx/1.25)),posts=[];for(let i=0;i<=n;i++)posts.push(Math.max(.03,lx*i/n));
+ [...posts,L-.03].forEach(x=>box(b,.05,RY-.17,.05,M(0x9aa0a4,{metalness:.3}),x,.12+(RY-.17)/2,.03));
+ box(b,L,RY-.17,.01,M(0xcfc8b0,{transparent:true,opacity:.82,roughness:.3}),L/2,.12+(RY-.17)/2,-.01);
+ const or=M(0xf0602c),br=M(0x7a4a3c);
+ box(b,.05,H,.04,or,lx+.025,RY+H/2,-.087);box(b,.03,H,.04,br,L-G-.015,RY+H/2,-.087);
+ const sl=[];for(let y=RY+.05;y<CY-.03;y+=.075)sl.push(y);
+ sl.forEach(y=>{const m=box(b,LW-.08,.05,.008,br,lx+LW/2+.01,y,-.087);m.rotation.x=.7});
+ cyl(b,.05,V(L-.09,0,.2),V(L-.09,CY,.2),white);
+ const wx=L-.33;box(b,.6,.85,.6,white,wx,.425,1);
+ const disc=(r,mat,x,y,z,s)=>{const m=add(b,new THREE.CylinderGeometry(r,r,.012,32),mat,x,y,z);m.rotation.z=Math.PI/2;return m};
+ disc(.2,M(0x1d2024,{roughness:.25}),wx-.303,.45,1);disc(.13,M(0x59636c,{roughness:.2}),wx-.308,.45,1);
+ const ac=(x,s)=>{box(b,.28,.5,.76,white,x,CY-.42,.72);disc(.2,M(0x30353a),x+s*.142,CY-.42,.62)};ac(.2,1);ac(L-.2,-1);
+ // --- анкеры
+ const st=steel(),a=layers[1],na=Math.ceil(L/.5-1e-6)-1,ax=[];for(let i=1;i<=na;i++)ax.push(L*i/(na+1));
+ const ring=()=>new THREE.TorusGeometry(.015,.0035,8,20);
+ ax.forEach(x=>{cyl(a,.004,V(x,CY,NZ),V(x,TY+.012,NZ),st);cyl(a,.012,V(x,CY,NZ),V(x,CY-.003,NZ),st);add(a,ring(),st,x,TY,NZ).rotation.y=Math.PI/2});
+ const corners=[[0,TY],[L,TY],[0,BY+.02],[L,BY+.02]];
+ corners.forEach(([x,y])=>{const s=x?-1:1;cyl(a,.004,V(x,y,NZ),V(x+s*.02,y,NZ),st);cyl(a,.012,V(x,y,NZ),V(x+s*.003,y,NZ),st);add(a,ring(),st,x+s*.035,y,NZ)});
+ // --- тросы
+ const c=layers[2],rope=M(0x23282d,{roughness:.5}),gold=M(0xd9a52a,{metalness:.5,roughness:.35}),cr=.003;
+ const end=(p,d,tb)=>{const g=new THREE.Group();g.position.copy(p);g.quaternion.setFromUnitVectors(V(1,0,0),d);c.add(g);let o=.012;
+  if(tb){cyl(g,.003,V(.012,0,0),V(.05,0,0),st);box(g,.09,.005,.008,gold,.09,.009,0);box(g,.09,.005,.008,gold,.09,-.009,0);box(g,.01,.022,.012,gold,.047,0,0);box(g,.01,.022,.012,gold,.133,0,0);cyl(g,.003,V(.135,0,0),V(.155,0,0),st);add(g,new THREE.TorusGeometry(.007,.0025,8,16),st,.16,0,0).rotation.x=Math.PI/2;o=.163}
+  const th=add(g,new THREE.TorusGeometry(.009,.0025,8,18),st,o+.01,0,0);th.scale.x=1.35;const lp=add(g,new THREE.TorusGeometry(.0125,cr,8,20),rope,o+.012,0,0);lp.scale.x=1.35;
+  [.045,.07].forEach(k=>{box(g,.013,.02,.013,st,o+k,.003,0);cyl(g,.0035,V(o+k-.004,.004,.004),V(o+k-.004,.004,.012),st)});
+  cyl(g,cr,V(o+.028,.007,0),V(o+.095,.006,0),rope);return p.clone().addScaledVector(d,o+.027)};
+ const run=(p,q,tb)=>{const d=q.clone().sub(p).normalize();const s=end(p,d,tb),e=end(q,d.clone().negate(),false);cyl(c,cr,s,e,rope)};
+ const P=(x,y)=>V(x?L-.035:.035,y,NZ),b2=BY+.02;
+ run(P(0,TY),P(1,TY),true);run(P(1,b2),P(0,b2),true);run(P(0,b2),P(0,TY),true);run(P(1,b2),P(1,TY),true);
+ // --- сетка
+ const ne=layers[3],x0=.02,x1=L-.02,y0=BY,y1=CY-.005,pts=[],nx=Math.round((x1-x0)/CELL),ny=Math.round((y1-y0)/CELL);
+ for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx;pts.push(x,y0,NZ,x,y1,NZ)}for(let i=0;i<=ny;i++){const y=y0+(y1-y0)*i/ny;pts.push(x0,y,NZ,x1,y,NZ)}
+ const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+ netM=new THREE.LineBasicMaterial({color:0x15191d,transparent:true,opacity:.6});ne.add(new THREE.LineSegments(ng,netM));
+ // --- стяжки
+ const ti=layers[4],tm=()=>M(0x111417),rx=new THREE.TorusGeometry(.009,.002,6,14).rotateY(Math.PI/2),ry=new THREE.TorusGeometry(.009,.002,6,14).rotateX(Math.PI/2);
+ const hp=[],vp=[],rp=[];for(let x=.24;x<L-.2;x+=.12){hp.push([x,TY,NZ],[x,b2,NZ])}for(let y=RY+.28;y<CY-.15;y+=.12){vp.push([.035,y,NZ],[L-.035,y,NZ])}
+ for(let x=.3;x<L-.2;x+=.15)rp.push(x);
+ inst(ti,rx,tm(),hp);inst(ti,ry,tm(),vp);
+ const zc=0,zw=.158,tl=.0025,bw=.005;
+ inst(ti,new THREE.BoxGeometry(bw,tl,zw),tm(),rp.map(x=>[x,RY-.052,zc]));
+ inst(ti,new THREE.BoxGeometry(bw,.054,tl),tm(),rp.flatMap(x=>[[x,RY-.025,.077],[x,RY-.025,-.077]]));
+ inst(ti,new THREE.BoxGeometry(bw,tl,zw),tm(),rp.map(x=>[x,RY+.002,zc]));
+ inst(ti,new THREE.BoxGeometry(bw,.026,tl),tm(),rp.map(x=>[x,RY+.014,NZ+.004]));
+ // --- боковой участок
+ const sd=add(layers[5],new THREE.PlaneGeometry(L-.02-lx,y1-y0),new THREE.MeshBasicMaterial({color:0xff6a1f,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false}),(lx+L-.02)/2,(y0+y1)/2,NZ+.004,false);sd.userData.only=5;
+ // --- полка
+ const sh=layers[6],sx0=.05,sx1=Math.min(lx+.15,L-.2),sl2=sx1-sx0,wood=M(0xc9955c),iron=M(0x2e3338);
+ box(sh,sl2,.025,.28,wood,(sx0+sx1)/2,RY-.0125,.22);box(sh,sl2-.1,.008,.24,M(0x5f7282,{roughness:1}),(sx0+sx1)/2,RY+.004,.22);
+ posts.forEach(x=>{const X=Math.max(x,.06);box(sh,.03,.22,.006,iron,X,RY-.135,.06);box(sh,.03,.006,.25,iron,X,RY-.028,.185);cyl(sh,.006,V(X,RY-.23,.063),V(X,RY-.032,.27),iron);
+  [.09,.2].forEach(k=>{box(sh,.066,.012,.003,st,x,RY-k,.065);box(sh,.066,.012,.003,st,x,RY-k,.003);box(sh,.003,.012,.06,st,x-.033,RY-k,.034);box(sh,.003,.012,.06,st,x+.033,RY-k,.034)})});
+ // --- табурет и коты
+ const f=layers[7],tx=Math.min(1.35,L*.3);box(f,.42,.025,.28,wood,tx,.5,.62);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j])=>box(f,.035,.49,.035,wood,tx+i*.17,.245,.62+j*.1));
+ const cat=(x,col,lie,rot)=>{const g=new THREE.Group(),m=M(col,{roughness:1}),e=(rx,ry,rz,a,b,c)=>{const o=add(g,new THREE.SphereGeometry(1,20,14),m,a,b,c);o.scale.set(rx,ry,rz);return o};
+  if(lie){e(.17,.075,.085,0,.075,0);e(.055,.052,.052,.18,.13,0);e(.06,.02,.02,.17,.02,.04);e(.06,.02,.02,.17,.02,-.04)}else{e(.1,.09,.085,-.02,.085,0);e(.07,.13,.07,.03,.16,0);e(.055,.052,.052,.06,.31,0);e(.018,.09,.018,.09,.08,.03);e(.018,.09,.018,.09,.08,-.03)}
+  const hx=lie?.18:.06,hy=lie?.13:.31;[-1,1].forEach(s=>{const o=add(g,new THREE.ConeGeometry(.02,.045,8),m,hx-.005,hy+.06,s*.03);o.rotation.x=s*.2});e(.02,.015,.018,hx+.048,hy-.012,0);
+  const cv=new THREE.CatmullRomCurve3(lie?[V(-.15,.05,0),V(-.22,.03,.03),V(-.24,.02,.09),V(-.17,.02,.12)]:[V(-.1,.04,0),V(-.19,.02,.03),V(-.22,.02,.09),V(-.15,.02,.13)]);add(g,new THREE.TubeGeometry(cv,16,.014,8),m,0,0,0);
+  g.position.set(x,RY+.008,.21);g.rotation.y=rot;f.add(g)};
+ cat(L*.42,0x4a4b50,false,1.25);cat(L*.62,0xc58a55,true,.15);
+ // --- подписи: шаг, номер из списка материалов, имя, точка
+ const am=ax[Math.floor(ax.length*.5)];
+ lab.push([1,3,'анкер в потолке',V(am,TY,NZ)],[2,3,'анкер',V(.035,TY+.02,NZ)],[2,4,'натяжитель',V(.125,TY-.012,NZ)],[2,6,'коуш',V(.212,TY+.012,NZ)],[2,5,'зажимы',V(.258,TY-.014,NZ)],[2,2,'трос',V(.4,TY,NZ)],
+ [3,1,'сетка 3×3 см',V(L*.42,RY+H*.55,NZ)],[4,7,'к тросу',V(L*.4,b2,NZ)],[4,7,'к перилам',V(rp[Math.floor(rp.length*.4)+1]||.3,RY-.03,.077)],[5,1,'сетка до стены',V(L-G-.3,RY+H*.6,NZ)],
+ [6,8,'доска и коврик',V(posts[1]+.35,RY,.3)],[6,9,'кронштейн',V(posts[1],RY-.13,.17)],[7,10,'ступенька',V(tx,.4,.76)]);
+ const cable=2*(L+H)+8*.25,anch=na+4,ties=Math.ceil((hp.length+vp.length+rp.length)*1.15);
+ $('qty').innerHTML='<p><b>Для этих размеров, пока примерно:</b></p><ul>'+[`Сетка: кусок ${(L+.2).toFixed(1)} × ${(H+.2).toFixed(1)} м`,`Трос: около ${Math.ceil(cable*1.1)} м`,`Анкеры: ${anch} шт. (${na} в потолок и 4 в стены)`,`Натяжители 4, коуши 8, зажимы 16`,`Стяжки: около ${Math.ceil(ties/10)*10} шт.`,`Полка: ${(sx1-sx0).toFixed(1)} м, кронштейны ${posts.length} шт.`].map(s=>`<li>${s}</li>`).join('')+'</ul><p>Номера на модели те же, что у карточек материалов в PDF.</p>';
+ root.userData={near:{0:null,1:[V(am,CY-.12,NZ),V(-.35,-.42,1),1.5],2:[V(.2,TY-.015,NZ),V(.6,-.08,1),.5],3:[V(L*.4,RY+H*.5,0),V(-.3,.05,1),1.5],4:[V(L*.4,RY,0),V(-.35,.4,1),.75],5:[V(L-.4,RY+H*.5,0),V(-.65,.1,1),2],6:[V(posts[1]+.1,RY-.05,.15),V(-.6,-.18,1),1.3],7:[V(L*.5,RY+.1,.2),V(-.35,.3,1),2.2]}};
+ R.shadowMap.needsUpdate=true}
+function view(k,fly=true){cam=k;document.querySelectorAll('#cams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));
+ const {L,H}=S,mid=V(L/2,(RY+H)*.5,0);let [t,d,w]=k==='out'?[mid,V(-.35,.12,-1),L*1.12]:k==='all'?[mid,V(-.2,.1,1),L*1.12]:root.userData.near[step]||[V(L*.7,RY+.2,.2),V(-.6,.15,1),2.6];
+ const hf=2*Math.atan(Math.tan(C.fov*Math.PI/360)*C.aspect),need=k==='near'?w:Math.max(w,(RY+H)*1.25*C.aspect);const dist=need/2/Math.tan(hf/2)+(k==='all'?D*.6:0);
+ const to=t.clone().addScaledVector(d.clone().normalize(),dist),p0=C.position.clone(),t0=ctl.target.clone();cancelAnimationFrame(anim);
+ if(!fly||matchMedia('(prefers-reduced-motion:reduce)').matches){C.position.copy(to);ctl.target.copy(t);ctl.update();draw();return}
+ const s=performance.now();const go=n=>{let u=Math.min(1,Math.max(0,(n-s)/650));u=u*u*(3-2*u);C.position.lerpVectors(p0,to,u);ctl.target.lerpVectors(t0,t,u);ctl.update();draw();if(u<1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)}
+function draw(){netM.opacity=Math.min(.75,Math.max(.3,2/C.position.distanceTo(ctl.target)));R.render(scene,C);const w=v.clientWidth,h=v.clientHeight,used=[];
+ labs.forEach(o=>{const p=o.p.clone().project(C);let x=(p.x+1)/2*w,y=(1-p.y)/2*h;const off=p.z>1||x<0||x>w||y<30||y>h-50;o.e.hidden=off;if(off){o.e.style.display='none';return}o.e.style.display='';
+  const lw=o.e.offsetWidth;let X=Math.min(Math.max(4,x-12),w-lw-4),Y=y+10;while(used.some(u=>Math.abs(u[1]-Y)<28&&X<u[0]+u[2]+4&&u[0]<X+lw+4))Y+=29;used.push([X,Y,lw]);o.e.style.transform=`translate(${X}px,${Y}px)`})}
+function show(i,fly=true){step=Math.min(STEPS.length-1,Math.max(0,i));const s=STEPS[step];
+ layers.forEach((g,k)=>{g.visible=k<=step;g.traverse(o=>{if(o.userData.only)o.visible=step===o.userData.only})});
+ $('t').textContent=s.t;$('d').innerHTML=s.h;$('q').hidden=!s.q;$('q').textContent=s.q||'';$('cnt').textContent=`${step+1} из ${STEPS.length}`;$('prev').disabled=!step;$('next').disabled=step===STEPS.length-1;$('p').scrollTop=0;
+ labs.forEach(o=>o.e.remove());labs=lab.filter(l=>l[0]===step).map(l=>{const e=document.createElement('div');e.className='l';e.innerHTML=`<b>${l[1]}</b><span>${l[2]}</span>`;v.append(e);return{e,p:l[3]}});
+ R.shadowMap.needsUpdate=true;try{history.replaceState(null,'','#shag-'+step)}catch(e){}view(s.c,fly)}
+if(R){
+ R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.type=THREE.PCFSoftShadowMap;v.prepend(R.domElement);
+ scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0xb5aca2,.75));const sun=new THREE.DirectionalLight(0xfff1dc,.75);sun.position.set(-2,5.5,-5);sun.target.position.set(2.5,.8,.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:5,bottom:-5});sun.shadow.bias=-.002;const fill=new THREE.DirectionalLight(0xffffff,.35);fill.position.set(1,2,6);scene.add(sun,sun.target,fill);
+ C=new THREE.PerspectiveCamera(42,1,.02,80);ctl=new THREE.OrbitControls(C,R.domElement);ctl.minDistance=.25;ctl.maxDistance=16;ctl.addEventListener('change',()=>draw());ctl.addEventListener('start',()=>cancelAnimationFrame(anim));
+ const size=()=>{const w=v.clientWidth,h=v.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()};size();build();
+ const h=()=>+(location.hash.match(/shag-(\d)/)||[])[1]||0;show(h(),false);
+ let lw=v.clientWidth;const ro=new ResizeObserver(()=>{size();if(v.clientWidth!==lw){lw=v.clientWidth;view(cam,false)}else draw()});ro.observe(v);addEventListener('hashchange',()=>show(h()));
+ $('prev').onclick=()=>show(step-1);$('next').onclick=()=>show(step+1);document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>view(b.dataset.c));
+ [['iL','L'],['iH','H'],['iG','G']].forEach(([id,k])=>{const e=$(id);e.value=Math.round(S[k]*100);e.onchange=()=>{const n=Math.min(+e.max,Math.max(+e.min,+e.value||DEF[k]*100));e.value=n;S[k]=n/100;try{localStorage.setItem('setka3d',JSON.stringify(S))}catch(x){}build();const c=cam;show(step,false);view(c,false)}});
+}
+}</script></body></html>
