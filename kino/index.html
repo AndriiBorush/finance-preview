@@ -306,10 +306,15 @@ header{border-bottom:0;background:linear-gradient(rgba(8,9,13,.96) 70%,rgba(8,9,
 .close{background:rgba(32,35,45,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:50%}
 .chips button,.airbar button,.years button{border-color:transparent;background:#171a22}
 .chips button.add{border-color:rgba(255,255,255,.16);background:none}
-nav{border-top-color:rgba(255,255,255,.06);padding-top:4px}
-nav button{gap:2px;font-weight:500}
-nav button svg{box-sizing:content-box;padding:3px 15px;border-radius:15px;transition:background-color .2s}
-nav button.on svg{background:rgba(224,187,140,.15)}
+/* Нижняя панель — стеклянная капсула над краем экрана */
+nav{--nb:max(14px,calc(env(safe-area-inset-bottom) - 8px));left:16px;right:16px;bottom:var(--nb);height:62px;padding:5px;align-items:stretch;border:1px solid rgba(255,255,255,.1);border-radius:31px;background:rgba(28,31,41,.76);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 34px rgba(0,0,0,.5)}
+nav button{justify-content:center;gap:3px;padding:0;border-radius:26px;font-size:10.5px;font-weight:500;min-width:0}
+nav button.on{background:rgba(255,255,255,.1)}
+nav button.on .f{fill:currentColor}
+nav button.on .k{stroke:#1c1f29}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 90px);z-index:4;pointer-events:none;background:linear-gradient(transparent,rgba(8,9,13,.85))}
+main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+#toast{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 /* Карточка: мягкий свет от постера */
 .layer{overflow-x:hidden}
 .hero{position:relative}
@@ -350,7 +355,7 @@ nav button.on svg{background:rgba(224,187,140,.15)}
 .lsec.flat{padding:0;margin:0 0 18px}
 .hgrid .poster img{filter:saturate(.55) brightness(.75)}
 .hgrid .ret{display:block;width:100%;margin-top:auto;height:34px;border-radius:11px;background:var(--key);color:var(--gold);font-size:14px;font-weight:600}
-#pv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:50;padding:5px 12px;border-radius:12px;background:#ff9f0a;color:#1a1000;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+#pv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:50;padding:5px 12px;border-radius:12px;background:#ff9f0a;color:#1a1000;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body data-tab="want">
@@ -360,10 +365,10 @@ nav button.on svg{background:rgba(224,187,140,.15)}
 </header>
 <main id="main"></main>
 <nav>
-<button data-tab="want" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Посмотрю</button>
-<button data-tab="watched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Просмотрено</button>
-<button data-tab="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Подборки</button>
-<button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Поиск</button>
+<button data-tab="want" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path class="f" d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.6L5 21V4.5a1 1 0 0 1 1-1z"/></svg>Посмотрю</button>
+<button data-tab="watched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle class="f" cx="12" cy="12" r="9"/><path class="k" d="m8 12.3 2.8 2.7L16 9.5"/></svg>Просмотрено</button>
+<button data-tab="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect class="f" x="3.5" y="8" width="17" height="12.5" rx="2.5"/><path d="M6 5h12M8.5 2.2h7"/></svg>Подборки</button>
+<button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.6 4.6"/></svg>Поиск</button>
 </nav>
 <div id="toast"></div>
 <div id="dlg"></div>
