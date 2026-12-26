@@ -305,6 +305,19 @@ body[data-scr=work] .row .segs{width:96px}
 body[data-scr=work] .row .pill{grid-column:2;grid-row:1;justify-self:end;align-self:end;padding:9px 10px}
 body[data-scr=work] .row .grip{grid-column:3;width:30px}
 body.resting .pvbar{display:none}
+/* Мышцы в карточке упражнения */
+.work{margin-top:12px;padding:4px 15px;border-radius:18px;background:rgba(24,27,36,.9)}
+.work div{display:flex;align-items:baseline;gap:9px;padding:10px 0;font-size:15px;line-height:1.3}
+.work div+div{border-top:1px solid var(--line)}
+.work i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff9a3d}
+.work i.h{background:rgba(255,154,61,.38)}
+.work span{flex:none;width:80px;color:var(--muted)}
+.work b{font-weight:600}
+.work+.cue{margin-top:14px}
+.hsub{margin:-6px 4px 14px;font-size:14px;line-height:1.35;color:var(--muted)}
+.cnt b small{font-size:13px;font-weight:500;color:var(--muted)}
+.cnt b{white-space:nowrap}
+.cnt .up{font-size:13px;font-weight:600;color:var(--green)}
 /* Отдых */
 .restfix,.restfix.low{bottom:calc(var(--isl) + 76px)}
 .rest{border:0;border-radius:26px;padding:9px 9px 9px 18px;background:rgba(28,31,41,.76);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.1)}
@@ -383,12 +396,35 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 11;
+const VERSION = 12;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
   B: ['pulldown', 'bbrow', 'dbrow', 'pullover', 'curl', 'hammer', 'legraise'],
 };
+// Какие мышцы работают: главные и помогающие (простыми словами)
+const WORK = {
+  bench: ['Грудь — середина и низ', 'трицепс, передняя часть плеч'],
+  incline: ['Грудь — верх', 'передняя часть плеч, трицепс'],
+  pecdeck: ['Грудь — середина', 'передняя часть плеч'],
+  dbpress: ['Плечи — передняя и средняя часть', 'трицепс'],
+  lateral: ['Плечи — средняя часть', 'верх спины (трапеции)'],
+  pushdown: ['Трицепс — задняя часть руки', ''],
+  ohext: ['Трицепс — длинная головка', ''],
+  crunch: ['Пресс — верх', ''],
+  pulldown: ['Спина — широчайшие', 'бицепс, середина спины'],
+  bbrow: ['Спина — середина и широчайшие', 'бицепс, поясница, задняя часть плеч'],
+  dbrow: ['Спина — широчайшие', 'бицепс, середина спины'],
+  pullover: ['Спина — широчайшие', 'грудь, трицепс'],
+  curl: ['Бицепс — передняя часть руки', 'предплечья'],
+  hammer: ['Бицепс и плечевая мышца', 'предплечья'],
+  legraise: ['Пресс — низ', 'передняя часть бёдер'],
+  closegrip: ['Трицепс', 'грудь, передняя часть плеч'],
+  skull: ['Трицепс', ''],
+  ohp: ['Плечи — передняя и средняя часть', 'трицепс, пресс'],
+  rgpulldown: ['Спина — широчайшие', 'бицепс'],
+};
+const workHtml = id => { const w = WORK[id] || [EXM[id].m, '']; return `<div class="work"><div><i></i><span>Работает</span><b>${w[0]}</b></div>${w[1] ? `<div><i class="h"></i><span>Помогают</span><b>${w[1]}</b></div>` : ''}</div>`; };
 const TYPE_NAME = { A: 'Грудь, плечи, трицепс', B: 'Спина, бицепс' };
 const $ = s => document.querySelector(s);
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
@@ -801,7 +837,7 @@ function openExercise(i) {
     if (!sh.built) {
       sh.built = true;
       const l = lastFor(it.id);
-      sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div><p class="cue">${ex.cue}</p>` +
+      sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div>${workHtml(ex.id)}<p class="cue">${ex.cue}</p>` +
         (l ? `<div class="last">Прошлый раз, ${dshort(l.s.start)}: <b>${setsTxt(doneSets(l.it))}</b></div>` : '') +
         `<div class="sets" id="sets"></div><div class="lnk"><button id="addSet">＋ Подход</button><button id="delSet">− Подход</button></div><div class="act" id="act"></div>`;
       animate(sh, ex, sh.bd.querySelector('.fig'));
@@ -853,7 +889,7 @@ function openExerciseInfo(id, type) {
   const ex = EXM[id];
   openSheet('', sh => {
     const st = statsFor(id);
-    sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div><p class="cue">${ex.cue}</p>` +
+    sh.bd.innerHTML = `<svg class="fig" viewBox="0 0 200 160"></svg><div class="exname">${ex.n}</div>${workHtml(ex.id)}<p class="cue">${ex.cue}</p>` +
       exHistoryHtml(st) + (type ? `<div class="act"><button class="warn" id="rm">Убрать из этой тренировки</button></div>` : '');
     animate(sh, ex, sh.bd.querySelector('.fig'));
     const rm = sh.bd.querySelector('#rm');
@@ -926,13 +962,20 @@ function renderHistory() {
     cells += `<button class="d ${ss ? ss[ss.length - 1].type : ''} ${k === today ? 'today' : ''}" data-k="${k}">${d}</button>`;
   }
   html += `<div class="cal"><div class="calh"><button id="pm">‹</button><b>${MONTHS[calM.m]} ${calM.y}</b><button id="nm">›</button></div><div class="grid7">${cells}</div><div class="legend"><span><i style="background:var(--gold)"></i>${TYPE_NAME.A}</span><span><i style="background:var(--blue)"></i>${TYPE_NAME.B}</span></div></div>`;
-  // сколько раз каждое упражнение
+  // Прогресс: с какого веса начал и какой лучший сейчас; без веса — повторы. Несделанных здесь нет
   const ids = [...new Set([...db.prog.A, ...db.prog.B, ...S.flatMap(s => s.items.map(i => i.id))])].filter(id => EXM[id]);
-  const rows = ids.map(id => ({ id, st: statsFor(id) })).sort((a, b) => b.st.count - a.st.count);
-  html += `<h3>Сколько раз сделал</h3><div class="list">` + rows.map(r => {
-    const ex = EXM[r.id];
-    return `<div class="row" data-id="${r.id}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${r.st.best ? 'лучший ' + fw(r.st.best) + ' кг' : ex.m}</div></div><div class="cnt"><b>${r.st.count}</b><span>${plural(r.st.count, 'раз', 'раза', 'раз')}</span></div></div>`;
-  }).join('') + `</div>`;
+  const rows = ids.map(id => {
+    const st = statsFor(id);
+    if (!st.count) return null;
+    const kg = st.best > 0, val = x => kg ? x.mx : Math.max(0, ...x.ds.map(q => q.r || 0));
+    const l = kg ? st.list.filter(x => x.mx > 0) : st.list;
+    const from = val(l[0]), best = Math.max(...l.map(val));
+    return { id, kg, from, best, n: st.count, up: best - from };
+  }).filter(Boolean).sort((a, b) => b.kg - a.kg || b.up - a.up || b.n - a.n);
+  html += `<h3>Прогресс по упражнениям</h3>` + (rows.length ? `<p class="hsub">Лучший результат и насколько он вырос с первой тренировки</p><div class="list">` + rows.map(r => {
+    const un = v => r.kg ? 'кг' : plural(v, 'раз', 'раза', 'раз');
+    return `<div class="row" data-id="${r.id}">${figSvg(EXM[r.id], 1, 'th')}<div class="tx"><div class="nm">${EXM[r.id].n}</div><div class="sb">${r.n < 2 ? 'первый результат' : 'начал с ' + fw(r.from) + ' ' + (r.kg ? 'кг' : plural(r.from, 'раза', 'раз', 'раз'))}</div></div><div class="cnt"><b>${fw(r.best)} <small>${un(r.best)}</small></b>${r.up > 0 ? `<span class="up">+${fw(r.up)} ${un(r.up)}</span>` : ''}</div></div>`;
+  }).join('') + `</div>` : `<div class="empty" style="padding:18px 10px">Здесь появится, как растут твои веса, после первой тренировки.</div>`);
   html += photosHtml();
   $('#main').innerHTML = html;
   $('#pm').onclick = () => monthStep(-1);
@@ -1003,7 +1046,7 @@ function showSession(s, fresh) {
     const nSets = done.reduce((a, i) => a + doneSets(i).length, 0);
     const ton = done.reduce((a, i) => a + doneSets(i).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0);
     let html = `<div class="sum"><div class="tile"><b>${fmtDur((s.end - s.start) / 1000)}</b><span>время</span></div><div class="tile"><b>${done.length}</b><span>упражнений</span></div><div class="tile"><b>${nSets}</b><span>подходов</span></div><div class="tile"><b>${Math.round(ton).toLocaleString('ru')}</b><span>кг поднято всего</span></div></div>`;
-    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="cards">` + s.items.filter(i => EXM[i.id]).map(i => { const ds = doneSets(i); return `<div class="card ${ds.length ? '' : 'skip'}">${figSvg(EXM[i.id], 1, 'cf')}<div class="cn">${EXM[i.id].n}</div><div class="cs">${ds.length ? ds.map((x, n) => `<div><span>${n + 1}</span>${x.w ? fw(x.w) + ' кг × ' : ''}${x.r || 0}</div>`).join('') : '<div class="sk">пропуск</div>'}</div></div>`; }).join('') + `</div>`;
+    html += `<h3>${TYPE_NAME[s.type]}</h3><div class="cards">` + done.filter(i => EXM[i.id]).map(i => { const ds = doneSets(i); return `<div class="card ${ds.length ? '' : 'skip'}">${figSvg(EXM[i.id], 1, 'cf')}<div class="cn">${EXM[i.id].n}</div><div class="cs">${ds.length ? ds.map((x, n) => `<div><span>${n + 1}</span>${x.w ? fw(x.w) + ' кг × ' : ''}${x.r || 0}</div>`).join('') : '<div class="sk">пропуск</div>'}</div></div>`; }).join('') + `</div>`;
     html += fresh ? `<div class="act"><button class="pri" id="ok">Отлично</button></div>` : `<div class="act"><button class="warn" id="del">Удалить тренировку</button></div>`;
     sh.bd.innerHTML = html;
     if (fresh) sh.bd.querySelector('#ok').onclick = closeTop;
