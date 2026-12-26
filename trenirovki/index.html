@@ -263,9 +263,11 @@ h1{font-size:28px;letter-spacing:-.6px}
 .pdfbtn{width:auto;padding:0 18px;border-radius:23px;font-size:15px}
 .clock{font-size:26px;font-weight:700;line-height:46px}
 main,.pv main{padding:calc(env(safe-area-inset-top) + 88px) 16px calc(env(safe-area-inset-bottom) + 112px)}
-body[data-scr=idle] main{padding-top:calc(env(safe-area-inset-top) + 22px)}
 body.resting main{padding-bottom:calc(env(safe-area-inset-bottom) + 186px)}
-.seg{position:sticky;top:calc(env(safe-area-inset-top) + 22px);z-index:6;margin:0 58px 18px 0;gap:0;height:46px;padding:4px;border-radius:15px;background:#181b24}
+/* Переключатель в шапке: стоит на месте при прокрутке и свайпе */
+#sg:empty,#ttl:empty{display:none}
+#sg{flex:1;min-width:0;margin-right:12px}
+.seg{margin:0;gap:0;height:46px;padding:4px;border-radius:15px;background:#181b24}
 .seg button,.seg button.on{min-height:0;height:38px;padding:0 6px;border:0;border-radius:12px;background:none;text-align:center;display:flex;align-items:center;justify-content:center}
 .seg button.on{background:#2f3340;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .seg button b{margin:0;font-size:13px;line-height:1.15;font-weight:500;color:var(--muted)}
@@ -379,7 +381,7 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 </style>
 </head>
 <body>
-<header><h1 id="ttl"></h1><div id="hr"></div></header>
+<header><div id="sg"></div><h1 id="ttl"></h1><div id="hr"></div></header>
 <main id="main"></main>
 <div class="under"></div>
 <nav id="nav">
@@ -396,7 +398,7 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 12;
+const VERSION = 13;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -672,6 +674,7 @@ let tab = 'w', choose = null, calM = null;
 function render() {
   const y = window.scrollY;
   document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#sg').innerHTML = '';
   $('#ttl').style.fontSize = tab === 'w' && db.active ? '21px' : '';
   document.body.dataset.scr = tab === 'h' ? 'hist' : db.active ? 'work' : 'idle';
   if (tab === 'w') renderWorkout();
@@ -715,7 +718,7 @@ function renderWorkout() {
   $('#gear').onclick = openSettings;
   const type = choose || db.next;
   let html = '';
-  html += `<div class="seg">${['A', 'B'].map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}"><b>${TYPE_NAME[t]}</b></button>`).join('')}</div>`;
+  $('#sg').innerHTML = `<div class="seg">${['A', 'B'].map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}"><b>${TYPE_NAME[t]}</b></button>`).join('')}</div>`;
   const cnt = db.prog[type].length;
   html += `<p class="what">${db.next === type ? '<b>Следующая</b> · ' : ''}${cnt} ${plural(cnt, 'упражнение', 'упражнения', 'упражнений')}</p>`;
   html += `<div class="list" id="list">` + db.prog[type].map((id, i) => {
@@ -726,7 +729,7 @@ function renderWorkout() {
     return `<div class="row" data-i="${i}">${figSvg(ex, 1, 'th')}<div class="tx"><div class="nm">${ex.n}</div><div class="sb">${sub}</div></div><div class="grip">${ICON.grip}</div></div>`;
   }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>`;
   main.innerHTML = html;
-  main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { choose = b.dataset.t; render(); });
+  document.querySelectorAll('#sg button').forEach(b => b.onclick = () => { choose = b.dataset.t; render(); });
   bindRows(db.prog[type], i => openExerciseInfo(db.prog[type][i], type), arr => { db.prog[type] = arr; save(); });
   $('#addEx').onclick = () => pickExercise(type);
 }
@@ -995,7 +998,7 @@ function monthStep(d) { const t = new Date(calM.y, calM.m + d, 1); calM = { y: t
   const pages = () => db.active ? ['w', 'h'] : ['A', 'B', 'h'];
   const cur = () => tab === 'h' ? pages().length - 1 : db.active ? 0 : pages().indexOf(choose || db.next);
   const can = () => cal || !!pages()[cur() + (dx < 0 ? 1 : -1)];
-  const parts = () => [...document.querySelectorAll(cal ? '.cal .grid7' : '#main > :not(.seg)')];
+  const parts = () => [...document.querySelectorAll(cal ? '.cal .grid7' : '#main > *')];
   const move = (x, anim, op = 1) => parts().forEach(el => { el.style.transition = anim ? 'transform .22s ease-out, opacity .22s' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; el.style.opacity = op === 1 ? '' : op; });
   const onMove = e => {
     if (x0 === null) return;
