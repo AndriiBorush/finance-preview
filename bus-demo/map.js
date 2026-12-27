@@ -87,7 +87,8 @@ function initMap(c, z) {
   });
   // Нажатие: сначала автобус, потом остановка, потом подпись места на карте
   map.on('click', e => {
-    if (!ready || Date.now() - held < 800) return;
+    // Палец отпустили после долгого нажатия — это не новое нажатие
+    if (!ready || held) return;
     const q = (r, ls) => map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ls });
     const near = fs => fs.map(f => { const p = map.project(f.geometry.coordinates); return [Math.hypot(p.x - e.point.x, p.y - e.point.y), f]; }).sort((a, b) => a[0] - b[0])[0]?.[1];
     // Автобус и остановка рядом — открываем то, что ближе к пальцу
@@ -99,7 +100,7 @@ function initMap(c, z) {
   // Долгое нажатие — поехать в эту точку
   let hold = null, hp = null;
   const stop = () => { clearTimeout(hold); hold = null; };
-  map.on('touchstart', e => { stop(); if (e.points.length > 1) return; hp = e.point; hold = setTimeout(() => { hold = null; held = Date.now(); onPoint(e.lngLat.lat, e.lngLat.lng); }, 550); });
+  map.on('touchstart', e => { stop(); held = 0; if (e.points.length > 1) return; hp = e.point; hold = setTimeout(() => { hold = null; held = 1; onPoint(e.lngLat.lat, e.lngLat.lng); }, 550); });
   map.on('touchmove', e => { if (hold && Math.hypot(e.point.x - hp.x, e.point.y - hp.y) > 8) stop(); });
   map.on('touchend', stop); map.on('touchcancel', stop); map.on('dragstart', stop);
   map.on('contextmenu', e => { if (!('ontouchstart' in window)) onPoint(e.lngLat.lat, e.lngLat.lng); });
