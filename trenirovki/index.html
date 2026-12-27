@@ -453,7 +453,7 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 17;
+const VERSION = 18;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -513,8 +513,8 @@ const usedTypes = L => TYPES.filter(t => shown().includes(t) || L.some(s => s.ty
 // Значок гири; цвета и размер прописаны явно, чтобы он попадал и в отчёт
 const KB_ICON = '<svg class="kbi" viewBox="0 0 24 24" width="17" height="17"><path d="M7.6 10.2 6.7 5.6C6.4 3.9 7.4 2.6 9 2.6h6c1.6 0 2.6 1.3 2.3 3l-.9 4.6" fill="none" stroke="#e0bb8c" stroke-width="2.6" stroke-linecap="round"/><path d="M12 7.8a7.2 7.2 0 0 0-5.3 12.1c.5.6 1.2.9 2 .9h6.6c.8 0 1.5-.3 2-.9A7.2 7.2 0 0 0 12 7.8z" fill="#e0bb8c"/></svg>';
 const nm = ex => ex.n + (ex.kit === 'kb' ? '&nbsp;' + KB_ICON : '');
-// шаг веса: гири идут по 4 кг, остальное — 1,25
-const stepOf = ex => ex.kit === 'kb' ? 4 : 1.25;
+// шаг кнопок − и +: у гирь 4 кг, остальное — 5 кг; точный вес вписывают в поле
+const stepOf = ex => ex.kit === 'kb' ? 4 : 5;
 const $ = s => document.querySelector(s);
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const MON_G = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
