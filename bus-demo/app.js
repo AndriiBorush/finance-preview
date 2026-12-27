@@ -278,7 +278,7 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.0-1947').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.0-2049').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
@@ -340,7 +340,7 @@ function trip(to, from = here()) { go({ k: 'trip', from, to, o: 0, id: Math.rand
 let first = true;
 function locate(fly) {
   if (DEMO) {
-    const m = S.me || DEMO_ME, was = me; me = { la: m.la, lo: m.lo }; $('demo').textContent = `Тренировка · ты здесь: ${m.n}`; drawMe();
+    const m = S.me || DEMO_ME, was = me; me = { la: m.la, lo: m.lo }; $('demo').textContent = `Ты здесь: ${m.n}`; drawMe();
     if (ready && (fly || !was && view.k === 'home')) map.easeTo({ center: [me.lo, me.la], zoom: Math.max(map.getZoom(), fly ? 16 : 15), offset: [0, -padBottom() / 2 + 20], duration: 700 });
     if (view.k === 'trip' && view.from?.n === 'Я здесь' && dist(view.from.la, view.from.lo, me.la, me.lo) > 5) { view.from = here(); view.o = 0; pc = null; open(); }
     return refresh();
@@ -478,7 +478,7 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.0-1947').then(r => r.json()).then(d => {
+fetch('data.json?v=3.0-2049').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
   if (DEMO) { $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
