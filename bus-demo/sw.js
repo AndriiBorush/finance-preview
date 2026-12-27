@@ -1,5 +1,5 @@
 // Офлайн-кэш приложения. При каждом изменении файлов меняйте версию CACHE.
-const CACHE = 'bus-demo-v3.1-2109';
+const CACHE = 'bus-demo-v3.2-2114';
 const TILES = 'bus-demo-tiles';
 const OFM = 'https://tiles.openfreemap.org/';
 const ASSETS = ['./', './index.html', './style.css', './core.js', './map.js', './app.js', './maplibre-gl.js', './maplibre-gl.css', './data.json', './places.json', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];

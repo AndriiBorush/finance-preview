@@ -1,6 +1,6 @@
 // Экран приложения: панель, поиск, табло, маршрут, поездка
 // Версия — называть Андрею перед каждой публикацией
-const VERSION = '3.1';
+const VERSION = '3.2';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
 // Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
@@ -42,6 +42,8 @@ function migrate() {
   S.v3 = 1; save();
 }
 const place = l => S.places.find(p => p.label === l);
+// Плитки на главной: «Дом» есть сразу, «Работа» — если включить в настройках или сохранить её адрес
+const tileOn = l => S.tiles?.[l] ?? (l === 'Дом' || !!place(l));
 const same = (a, b) => Math.abs(a.la - b.la) < 2e-5 && Math.abs(a.lo - b.lo) < 2e-5;
 const toPoint = p => ({ n: p.n, la: p.la, lo: p.lo, ...(p.sk && D.byKey[p.sk] ? { stop: D.byKey[p.sk].i } : p.stop != null ? { stop: p.stop } : {}) });
 function setLabel(pt0, label) {
@@ -49,6 +51,7 @@ function setLabel(pt0, label) {
   S.places = S.places.filter(p => !same(p, pt0));
   const p = { n: pt0.n, la: pt0.la, lo: pt0.lo, label }; if (pt0.stop != null) p.sk = D.stops[pt0.stop].k;
   if (label === 'Дом') S.places.unshift(p); else S.places.push(p);
+  if (S.tiles && label in S.tiles) S.tiles[label] = true;
   save(); toast(label ? `Сохранил: ${label}` : 'В избранном');
 }
 
@@ -59,7 +62,7 @@ function homeV() {
   const run = new Set(buses.filter(b => !b.park).map(b => b.r));
   const now = nowMin(), works = r => run.has(r) || r.dirs.some(d => d.dep.some(t => t >= now - 1 && t < now + 90));
   return [`<div class="find"><button class="pill" data-find>${ICON.search}Куда едем?</button><button class="rb" data-settings aria-label="Настройки">${ICON.gear}</button></div>
-  <div class="hs">${tile('Дом', ICON.home)}${tile('Работа', ICON.work)}${S.places.map((p, i) => p.label === 'Дом' || p.label === 'Работа' ? '' : `<button class="pl" data-go="${i}"><i>${ICON.star}</i><div><b>${esc(p.label || p.n)}</b></div></button>`).join('')}${favs.map(s => `<button class="pl stp" data-stop="${s.i}"><i>${ICON.bus}</i><div><b>${esc(s.n)}</b></div></button>`).join('')}</div>`,
+  <div class="hs">${tileOn('Дом') ? tile('Дом', ICON.home) : ''}${tileOn('Работа') ? tile('Работа', ICON.work) : ''}${S.places.map((p, i) => p.label === 'Дом' || p.label === 'Работа' ? '' : `<button class="pl" data-go="${i}"><i>${ICON.star}</i><div><b>${esc(p.label || p.n)}</b></div></button>`).join('')}${favs.map(s => `<button class="pl stp" data-stop="${s.i}"><i>${ICON.bus}</i><div><b>${esc(s.n)}</b></div></button>`).join('')}</div>`,
   `<div class="grid">${D.routes.map(r => `<button data-route="${r.i}"${works(r) ? '' : ' class="off"'} aria-label="Маршрут ${esc(r.ref)}">${num(r)}</button>`).join('')}</div>`];
 }
 const head = (h, sub, btns = '', lead = '') => `<div class="top">${back.length ? `<button class="rb" data-back aria-label="Назад">${ICON.back}</button>` : ''}${lead}<div class="tt"><h1>${h}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${btns}<button class="rb" data-x aria-label="Закрыть">${ICON.x}</button></div>`;
@@ -162,7 +165,8 @@ function steps(o, tm) {
   return `<div class="lbl">Как ехать</div><div class="stp2">${h}</div>`;
 }
 function setV() {
-  return [head('Настройки', ''), `<div class="lbl">Избранное</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="lbl">Живые автобусы</div><input class="field" id="lu" value="${esc(S.live)}" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
+  const pl = (l, ic) => `<div class="tg"><button class="it" data-set="${l}"><span class="ic gold">${ic}</span><span class="i"><b>${l}</b><span class="s">${place(l) ? esc(place(l).n) : 'Указать адрес'}</span></span></button><button class="sw${tileOn(l) ? ' on' : ''}" data-tile="${l}" role="switch" aria-checked="${tileOn(l)}" aria-label="${l} на главной"></button></div>`;
+  return [head('Настройки', ''), `<div class="lbl">На главной</div><div class="brd">${pl('Дом', ICON.home)}${pl('Работа', ICON.work)}</div><div class="lbl">Избранное</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="lbl">Живые автобусы</div><input class="field" id="lu" value="${esc(S.live)}" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
 }
 const V = { home: homeV, stop: stopV, route: routeV, trip: tripV, set: setV };
 
@@ -281,7 +285,7 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.1-2109').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.2-2114').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
@@ -396,6 +400,7 @@ document.addEventListener('click', e => {
   if (has('settings')) return go({ k: 'set' });
   if (has('back')) return goBack();
   if (has('x')) return closeV();
+  if (has('tile')) { const on = !tileOn(a.tile); S.tiles = { ...S.tiles, [a.tile]: on }; save(); return render(); }
   if (has('go')) { const p = S.places[+a.go]; return trip({ ...toPoint(p), label: p.label }); }
   if (has('route')) {
     if ($('search').classList.contains('on')) closeSearch();
@@ -419,8 +424,8 @@ document.addEventListener('click', e => {
   if (has('label')) { setLabel(view.to, a.label); view.save = 0; return render(false); }
   if (has('own')) { setLabel(view.to, $('own').value.trim()); view.save = 0; $('own')?.blur(); return render(false); }
   if (has('unsave')) { S.places = S.places.filter(p => !same(p, view.to)); save(); view.save = 0; toast('Убрал'); return render(false); }
-  if (t.id === 'bk') { const s = JSON.stringify({ v3: 1, fav: S.fav, places: S.places }); $('bkt').value = s; try { navigator.clipboard.writeText(s).then(() => toast('Скопировано'), () => {}); } catch (x) {} return; }
-  if (t.id === 'rs') { try { const j = JSON.parse($('bkt').value); S.fav = j.fav || []; S.places = j.places || []; S.v3 = j.v3; migrate(); save(); toast('Восстановлено'); } catch (x) { toast('Это не похоже на копию'); } return; }
+  if (t.id === 'bk') { const s = JSON.stringify({ v3: 1, fav: S.fav, places: S.places, tiles: S.tiles }); $('bkt').value = s; try { navigator.clipboard.writeText(s).then(() => toast('Скопировано'), () => {}); } catch (x) {} return; }
+  if (t.id === 'rs') { try { const j = JSON.parse($('bkt').value); S.fav = j.fav || []; S.places = j.places || []; S.v3 = j.v3; S.tiles = j.tiles; migrate(); save(); toast('Восстановлено'); } catch (x) { toast('Это не похоже на копию'); } return; }
 });
 $('q').addEventListener('input', () => { clearTimeout(results.t); results.t = setTimeout(results, 90); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('[data-r]'); if (b && $('q').value.trim()) choose(list[0]); else $('q').blur(); } });
@@ -481,7 +486,7 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.1-2109').then(r => r.json()).then(d => {
+fetch('data.json?v=3.2-2114').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
   if (DEMO) { $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }

@@ -160,3 +160,10 @@ svg{display:block}
 #toast.on{opacity:1}
 /* Тренировочная ссылка: где я «стою», нажатие — сменить */
 #demo{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 22px);z-index:41;font-size:13px;font-weight:600;color:var(--gold);padding:10px 16px;border-radius:20px;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg{display:flex;align-items:center;gap:12px}
+.tg+.tg{border-top:1px solid var(--line)}
+.tg .it{flex:1;min-width:0}
+.sw{flex:none;position:relative;width:51px;height:31px;border-radius:16px;background:#39424f;transition:background .2s}
+.sw:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.sw.on{background:#34c759}
+.sw.on:after{transform:translateX(20px)}
