@@ -4,7 +4,9 @@ const bearing = (a, b, c, d) => { const k = Math.PI / 180; return (Math.atan2((d
 // Пешком 4,8 км/ч; улицы длиннее прямой примерно на треть
 const walkMin = m => m * 1.3 / 80;
 // Батуми живёт по UTC+4 без перевода часов. Часы телефона могут стоять по другому поясу (рейс)
-const nowMin = () => { const m = Date.now() / 60000 + 240; return m % 1440; };
+// shift — сдвиг часов, только для тренировки
+let shift = 0;
+const nowMin = () => (Date.now() / 60000 + 240 + shift) % 1440;
 const hhmm = m => { m = Math.round(m); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(((m % 60) + 60) % 60).padStart(2, '0'); };
 
 let D;
@@ -106,6 +108,20 @@ function placeBuses(list, t = Date.now()) {
     return { p: b.p, r, d, la: b.la, lo: b.lo, at: pr[di].at, off: pr[di].m, park: t - h.moved > 600000 || pr[di].m > 300, head: h.head };
   });
   return buses;
+}
+// Тренировка: автобусы, которые сами едут по линиям и расписанию
+function simBuses() {
+  const now = nowMin(), out = [];
+  for (const d of D.dirs) {
+    const dep = d.dep.length ? d.dep : Array.from({ length: 58 }, (_, i) => 420 + i * 15), end = d.go[d.go.length - 1];
+    dep.forEach((v, q) => {
+      const e = now - v; if (e < 0 || e > end) return;
+      let k = 0; while (k < d.go.length - 2 && d.go[k + 1] <= e) k++;
+      const L = d.go[k + 1] - d.go[k], p = posAt(d, d.at[k] + (d.at[k + 1] - d.at[k]) * (L > 0 ? (e - d.go[k]) / L : 1));
+      out.push({ r: d.r.id, la: p[0], lo: p[1], s: d.i + 1, p: `BT ${100 + d.id * 7 + q} ${d.i ? 'B' : 'A'}${String.fromCharCode(65 + q % 26)}` });
+    });
+  }
+  return out;
 }
 // Живые прибытия к остановке k: минуты и сам автобус
 function liveEta(d, k) {

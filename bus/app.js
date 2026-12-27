@@ -3,7 +3,10 @@
 const VERSION = '3.0';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
-const KEY = PREVIEW ? 'bus-preview-data' : 'bus-data';
+// Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
+const DEMO = false;
+const KEY = DEMO ? 'bus-demo-data' : PREVIEW ? 'bus-preview-data' : 'bus-data';
+const DEMO_ME = { n: 'Александра Пушкина, 35', la: 41.64377, lo: 41.64165 };
 const DEFAULT_LIVE = 'https://bus-proxy.andriiborush.workers.dev';
 const I = (d, w = 2.1) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -259,6 +262,7 @@ const drawMe = () => src('me', me && inCity() ? [pt(me.la, me.lo)] : []);
 
 // ---------- Живые автобусы ----------
 async function poll() {
+  if (DEMO) { if (document.hidden) return; placeBuses(simBuses()); moveBuses(); liveOk = true; pc = null; refresh(); if (view.k === 'route' && view.p || view.k === 'trip') draw(); return; }
   if (document.hidden || !S.live) return;
   try {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000), r = await fetch(S.live.replace(/\/$/, '') + '/buses', { cache: 'no-store', signal: c.signal }), j = await r.json(); clearTimeout(t);
@@ -274,10 +278,10 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.0-1938').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.0-1947').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
-  fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : `${what}: адрес или место`;
+  fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
   $('q').focus(); loadP(); results();
 }
 function closeSearch() { $('search').classList.remove('on'); $('q').blur(); sel0 = null; }
@@ -289,7 +293,7 @@ function results() {
   const raw = $('q').value.trim(), el = $('res'); list = []; $('qx').classList.toggle('on', !!raw); el.scrollTop = 0;
   if (!raw) {
     let h = '';
-    if (sel0 !== 'to' && inCity()) h += item(ICON.me, 'Я здесь', '', 'data-here', '', 'blue');
+    if (sel0 !== 'to' && sel0 !== 'me' && inCity()) h += item(ICON.me, 'Я здесь', '', 'data-here', '', 'blue');
     h += item(ICON.pin, 'Выбрать на карте', 'Нажми и подержи палец на нужном месте', 'data-onmap');
     if (sel0 === 'to' || sel0 === 'from') h += S.places.map(p => row({ ...toPoint(p), lab: p.label || '' })).join('');
     if (S.recent.length) h += '<div class="lbl">Недавние</div>' + S.recent.map(p => row({ ...p, rec: 1 })).join('');
@@ -320,6 +324,7 @@ function choose(x) {
   const p = { n: x.n, la: x.la, lo: x.lo, ...(x.lab ? { label: x.lab } : {}), ...(x.stop != null ? { stop: x.stop } : {}) }, what = sel0, fs = fromS;
   if (x.lab == null && x.n !== 'Я здесь') { S.recent = [{ n: x.n, la: x.la, lo: x.lo, sub: x.sub || '', cat: x.cat || '', kind: x.kind ?? 0, ...(x.stop != null ? { k3: D.stops[x.stop].k } : {}) }, ...S.recent.filter(r => !same(r, x))].slice(0, 8); save(); }
   closeSearch();
+  if (what === 'me') { S.me = { n: p.n, la: p.la, lo: p.lo }; save(); return locate(true); }
   if (what === 'Дом' || what === 'Работа') { setLabel(p, what); return closeV(); }
   // Остановку из поиска открываем табло: с него одна кнопка до поездки
   if (what === 'to' && x.stop != null && view.k !== 'trip' && !fs) return go({ k: 'stop', s: x.stop });
@@ -334,6 +339,12 @@ function trip(to, from = here()) { go({ k: 'trip', from, to, o: 0, id: Math.rand
 // ---------- Где я ----------
 let first = true;
 function locate(fly) {
+  if (DEMO) {
+    const m = S.me || DEMO_ME, was = me; me = { la: m.la, lo: m.lo }; $('demo').textContent = `Тренировка · ты здесь: ${m.n}`; drawMe();
+    if (ready && (fly || !was && view.k === 'home')) map.easeTo({ center: [me.lo, me.la], zoom: Math.max(map.getZoom(), fly ? 16 : 15), offset: [0, -padBottom() / 2 + 20], duration: 700 });
+    if (view.k === 'trip' && view.from?.n === 'Я здесь' && dist(view.from.la, view.from.lo, me.la, me.lo) > 5) { view.from = here(); view.o = 0; pc = null; open(); }
+    return refresh();
+  }
   if (!navigator.geolocation) return fly && toast('Телефон не даёт геопозицию');
   navigator.geolocation.getCurrentPosition(p => {
     me = { la: p.coords.latitude, lo: p.coords.longitude };
@@ -360,6 +371,7 @@ onPoint = (la, lo) => {
   // Подпись — ближайший дом из справочника
   if (X) { const h = X.items.reduce((a, x) => { if (x.kind !== 2) return a; const m = dist(la, lo, x.la, x.lo); return m < a[1] ? [x, m] : a; }, [null, 60]); if (h[0]) p.n = h[0].n; }
   const w = mapPick; mapPick = null;
+  if (w === 'me') { S.me = p; save(); return locate(true); }
   if (w === 'Дом' || w === 'Работа') { setLabel(p, w); return closeV(); }
   if (view.k === 'trip' && (w === 'from' || !view.from)) { view = { ...view, from: p, o: 0, id: Math.random() }; return open(); }
   if (view.k === 'trip' && w === 'to') { view = { ...view, to: p, o: 0, id: Math.random() }; return open(); }
@@ -368,6 +380,7 @@ onPoint = (la, lo) => {
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const a = t.dataset, has = k => k in a;
   if (moved) return;
+  if (t.id === 'demo') return openSearch('me');
   if (t.id === 'meBtn') return locate(true);
   if (t.id === 'qc') return closeSearch();
   if (t.id === 'qx') { $('q').value = ''; $('q').focus(); return results(); }
@@ -465,11 +478,13 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.0-1938').then(r => r.json()).then(d => {
+fetch('data.json?v=3.0-1947').then(r => r.json()).then(d => {
   prepare(d); migrate();
+  // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
+  if (DEMO) { $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
   S.recent.forEach(r => { if (r.k3 && D.byKey[r.k3]) r.stop = D.byKey[r.k3].i; else if (r.kind === 3) r.kind = 0; });
   render(); initMap(S.last && dist(S.last.la, S.last.lo, 41.64, 41.65) < 45000 ? S.last : { la: 41.6455, lo: 41.638 }, 14.2); locate(); poll();
   setInterval(poll, 8000); setInterval(refresh, 20000); setInterval(() => { if (!document.hidden) locate(); }, 30000);
   setTimeout(loadP, 1500);
 });
-if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ((!PREVIEW || DEMO) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

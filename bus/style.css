@@ -158,3 +158,5 @@ svg{display:block}
 .chip input[type=time]{background:none;border:0;outline:0;font-size:16px;font-weight:600;color-scheme:dark;min-width:74px}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);background:#2a3344;padding:11px 18px;border-radius:22px;font-size:15px;opacity:0;transition:opacity .2s;z-index:99;pointer-events:none;max-width:88vw;text-align:center}
 #toast.on{opacity:1}
+/* Тренировочная ссылка: где я «стою», нажатие — сменить */
+#demo{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 22px);z-index:41;font-size:13px;font-weight:600;color:var(--gold);padding:10px 16px;border-radius:20px;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
