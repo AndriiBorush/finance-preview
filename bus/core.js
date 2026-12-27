@@ -70,7 +70,9 @@ function runAt(d, at, run = d.go) {
 // ---------- Живые автобусы ----------
 // Пробки: сравниваем, сколько весь город едет сейчас и сколько ехал при измерении. 1 — как обычно
 let jam = 1, jamA = 60, jamB = 60;
+let sim = 0;
 function traffic(h, d, at, t) {
+  if (sim) return;
   const y = h.tr;
   if (!y || y.d !== d || t - y.t > 150000) { h.tr = { d, at, t }; return; }
   if (t - y.t < 55000) return;
@@ -155,12 +157,12 @@ function nextAt(d, k, t, live) {
   return null;
 }
 // Поиск самого раннего прибытия кругами: 1 автобус, 2 автобуса, 3 автобуса
-function search1(acc, Bm, ban, live) {
+function search1(acc, Bm, ban, live, pref = {}) {
   const INF = 1e9, N = D.stops.length, jf = live ? jam : 1;
   let prev = new Array(N).fill(INF); const best = new Array(N).fill(INF), P = [];
   acc.forEach((t, i) => { prev[i] = t; best[i] = t; });
   const res = [];
-  for (let q = 0; q < 3; q++) {
+  for (let q = 0; q < (pref.one ? 1 : 3); q++) {
     const cur = new Array(N).fill(INF), par = {};
     for (const d of D.dirs) {
       if (ban.has(d.r.id)) continue;
@@ -186,7 +188,7 @@ function search1(acc, Bm, ban, live) {
     for (const s in par) if (cur[s] < INF) for (const [y, w] of D.stops[s].nb) { const t = cur[s] + w; if (t < next[y.i]) { next[y.i] = t; if (!par[y.i] || cur[y.i] > t) par['w' + y.i] = { from: +s, w }; } }
     P.push({ par, cur });
     let bs = null, bc = INF;
-    for (const [s, w] of Bm) if (cur[s] < INF) { const c = cur[s] + w * 1.5; if (c < bc) { bc = c; bs = s; } }
+    for (const [s, w] of Bm) if (cur[s] < INF) { const c = cur[s] + w * (pref.walk ? 4 : 1.5); if (c < bc) { bc = c; bs = s; } }
     if (bs != null) {
       // Собираем путь назад от последней остановки
       const legs = []; let s = bs, ok = true;
@@ -203,17 +205,23 @@ function search1(acc, Bm, ban, live) {
   return res;
 }
 // Варианты поездки. start — минут от полуночи, если выезжаем не сейчас
-function plan(from, to, start) {
+// pref: walk — меньше ходить, one — без пересадок
+function plan(from, to, start, pref = {}) {
+  const cost = o => o.t + 5 * Math.max(0, o.legs.length - 1) + (pref.walk ? 2.5 : .5) * (o.wa + o.wb) + (o.legs[0] && !o.legs[0].w.live ? 2 : 0);
   const live = start == null ? { now: nowMin() } : null, base = start == null ? nowMin() : start;
   const direct = dist(from.la, from.lo, to.la, to.lo);
   const near = (p, R) => D.stops.map(s => [s.i, dist(p.la, p.lo, s.la, s.lo)]).filter(x => x[1] < R).sort((a, b) => a[1] - b[1]).slice(0, 30);
-  const ring = p => { for (const R of [700, 1200, 2200, 4000]) { const x = near(p, R); if (x.length >= 4 || R === 4000) return x; } };
-  const A = from.stop != null ? [[from.stop, 0]] : ring(from), B = to.stop != null ? [[to.stop, 0], ...near(to, 500).filter(x => x[0] !== to.stop)] : ring(to);
+  const ring = (p, r0) => { for (const R of [r0, 700, 1200, 2200, 4000]) { const x = near(p, R); if (R >= r0 && (x.length >= (r0 < 700 ? 1 : 4) || R === 4000)) return x; } };
+  let A, B;
+  const area = r0 => {
+  A = from.stop != null ? [[from.stop, 0]] : ring(from, r0); B = to.stop != null ? [[to.stop, 0], ...near(to, 500).filter(x => x[0] !== to.stop)] : ring(to, r0);
+  };
+  area(700);
   const run = (off, lv) => {
     const acc = new Map(A.map(([s, m]) => [s, walkMin(m) + off])), Bm = new Map(B.map(([s, m]) => [s, walkMin(m)])), all = [], bans = [new Set()], done = new Set();
     for (let n = 0; n < bans.length && n < 9; n++) {
       const key = [...bans[n]].sort().join(); if (done.has(key)) continue; done.add(key);
-      const rs = search1(acc, Bm, bans[n], lv); all.push(...rs);
+      const rs = search1(acc, Bm, bans[n], lv, pref); all.push(...rs);
       const b = rs.slice().sort((x, y) => cost(x) - cost(y))[0];
       if (b) b.legs.forEach(l => bans.push(new Set([...bans[n], l.d.r.id])));
     }
@@ -227,6 +235,12 @@ function plan(from, to, start) {
   };
   // nextAt считает от base, поэтому расписание сдвигаем на время выезда
   let res = run(live ? 0 : base, live), later = false;
+  // Меньше ходить: отдельно ищем только от самых близких остановок и сравниваем всё вместе
+  if (pref.walk) {
+    for (const r0 of [250, 450]) { area(r0); res.push(...run(live ? 0 : base, live)); }
+    const u = {}; for (const o of res) { const k = o.legs.map(l => l.d.r.id).join('>'); if (!u[k] || cost(o) < cost(u[k])) u[k] = o; }
+    res = Object.values(u).sort((x, y) => cost(x) - cost(y)).slice(0, 4); area(700);
+  }
   if (!live) res.forEach(o => { o.t -= base; o.leave = Math.max(0, o.legs[0].w.t - base - o.wa - 1); o.legs.forEach(l => { l.w = { ...l.w, t: l.w.t - base }; }); });
   // Сегодня уже не уехать — показываем первые утренние
   if (!res.length && direct > 1200) {
@@ -234,13 +248,15 @@ function plan(from, to, start) {
     if (m.length) { later = true; const sh = 1440 - base; m.forEach(o => { o.legs.forEach(l => { l.w = { ...l.w, t: l.w.t + sh }; }); o.t += sh; o.leave = o.legs[0].w.t - o.wa - 1; o.morning = 1; }); res = m; }
   }
   const wk = walkMin(direct);
-  if (direct < 3000 && (!res.length || wk <= res[0].t + 6 || later)) { const o = { legs: [], wa: wk, wb: 0, t: wk, leave: 0 }; if (!res.length || later || wk <= res[0].t) res.unshift(o); else res.push(o); }
+  if (direct < 3000 && (!res.length || wk <= res[0].t + 6 || later)) { const o = { legs: [], wa: wk, wb: 0, t: wk, leave: 0 }; if (!res.length || later || wk <= (pref.walk ? 8 : res[0].t)) res.unshift(o); else res.push(o); }
   // Идти недолго и быстрее автобуса — автобусы не предлагаем
   if (wk <= 10 && res[0] && !res[0].legs.length) res.length = 1;
+  // Без пересадок никак — показываем обычные варианты и говорим об этом
+  if (pref.one && !res.some(o => o.legs.length) && !(res[0] && wk <= 10)) { const r = plan(from, to, start, { ...pref, one: 0 }); r.noOne = r.some(o => o.legs.length); return r; }
+  res.forEach(o => { o.base0 = base; });
   res.base = base; res.later = later;
   return res;
 }
-const cost = o => o.t + 5 * Math.max(0, o.legs.length - 1) + .5 * (o.wa + o.wb) + (o.legs[0] && !o.legs[0].w.live ? 2 : 0);
 
 // ---------- Поиск адресов ----------
 // Любая запись — русская, английская, грузинская — приводится к одному звучанию
@@ -255,9 +271,12 @@ function sound(w) {
 const STOPW = new Set('улица ул проспект пр пр-т просп пер переулок шоссе площадь пл дом д street st str avenue ave av road rd kucha qucha ქუჩა ქ გამზირი батуми batumi ბათუმი грузия georgia საქართველო аджария adjara აჭარა no номер'.split(' '));
 const tokens = t => t.toLowerCase().replace(/[.,#№"«»()\/|'’`]/g, ' ').replace(/(\d)\s+([а-яa-z])(?=\s|$)/g, '$1$2').split(/[\s\-–]+/).filter(w => w && !STOPW.has(w) && !/^\d{4,}$/.test(w)).map(sound).filter(Boolean);
 let X = null;
+// Поиск по виду места: «спортзал», «аптека», «де поїсти» — что рядом
+const CATW = { спортзал: 'спорт зал фитнес тренажерный тренажерка gym fitness качалка', спорткомплекс: 'спортзал спорт зал sport', аптека: 'pharmacy ліки лекарства', супермаркет: 'продукты продукти магазин supermarket', магазин: 'shop крамниця', кафе: 'cafe coffee кофе кофейня кава кавярня', ресторан: 'restaurant', банк: 'bank банкомат', больница: 'hospital лікарня', клиника: 'clinic клініка врач', стоматология: 'dentist стоматолог стоматологія', 'торговый центр': 'тц', парикмахерская: 'barber стрижка перукарня', 'салон красоты': 'маникюр манікюр beauty салон краси', парк: 'park', пляж: 'beach', почта: 'post пошта', отель: 'hotel готель', хостел: 'hostel', кинотеатр: 'cinema кино кіно', пекарня: 'bakery', заправка: 'азс', рынок: 'market ринок базар', университет: 'university університет', школа: 'school', 'детский сад': 'садик дитячий садок', ветклиника: 'ветеринар' };
 function buildIndex(pl) {
-  const items = pl.p.map((x, i) => ({ n: x[0], la: x[1], lo: x[2], kind: x[3], sub: x[5] && x[3] === 0 ? x[5] : '', cat: pl.c[x[6]] || '', full: (x[0] + ' ' + (x[4] || '')).toLowerCase(), o: i / pl.p.length, w: [tokens(x[0]), tokens(x[4] || ''), x[3] === 0 ? tokens(x[5] || '') : []] }));
-  D.stops.forEach(s => items.push({ n: s.n, la: s.la, lo: s.lo, kind: 3, stop: s.i, sub: s.m || '', cat: 'остановка', full: s.n.toLowerCase(), o: .5, w: [tokens(s.n + ' ' + (s.m || '')), [], []] }));
+  const ct = pl.c.map(c => c ? tokens(c + ' ' + (CATW[c] || '')) : []);
+  const items = pl.p.map((x, i) => ({ n: x[0], la: x[1], lo: x[2], kind: x[3], sub: x[5] && x[3] === 0 ? x[5] : '', cat: pl.c[x[6]] || '', full: (x[0] + ' ' + (x[4] || '')).toLowerCase(), o: i / pl.p.length, w: [tokens(x[0]), tokens(x[4] || ''), x[3] === 0 ? tokens(x[5] || '') : [], ct[x[6]] || []] }));
+  D.stops.forEach(s => items.push({ n: s.n, la: s.la, lo: s.lo, kind: 3, stop: s.i, sub: s.m || '', cat: 'остановка', full: s.n.toLowerCase(), o: .5, w: [tokens(s.n + ' ' + (s.m || '')), [], [], []] }));
   const post = new Map();
   items.forEach((it, i) => it.w.forEach((ws, f) => ws.forEach(w => { let m = post.get(w); if (!m) post.set(w, m = new Map()); const c = m.get(i); if (c == null || f < c) m.set(i, f); })));
   // Дома по улицам — для «ближайшего дома», если точного номера нет
@@ -296,7 +315,7 @@ function find(raw, me, limit = 25) {
     let a = null;
     for (const q of list) {
       const m = new Map();
-      for (const w of X.vocab) { const s = wordScore(q, w); if (s < 9) for (const [i, f] of X.post.get(w)) { const v = s + f * .35 + (f === 2 ? .8 : 0); const c = m.get(i); if (c == null || v < c) m.set(i, v); } }
+      for (const w of X.vocab) { const s = wordScore(q, w); if (s < 9) for (const [i, f] of X.post.get(w)) { const v = s + (f === 3 ? .3 : f * .35 + (f === 2 ? .8 : 0)); const c = m.get(i); if (c == null || v < c) m.set(i, v); } }
       if (!a) a = m; else { const b = new Map(); for (const [i, v] of a) { const y = m.get(i); if (y != null) b.set(i, v + y); } a = b; }
       if (!a.size) break;
     }
@@ -307,6 +326,8 @@ function find(raw, me, limit = 25) {
   const out = [];
   const rank = (it, s) => {
     const d = me ? dist(me.la, me.lo, it.la, it.lo) : 0;
+    // Искали вид места, а не название, — ближние первыми
+    if (it.w[3].length && qs.every(q => it.w[3].some(w => wordScore(q, w) < .9))) return .2 + Math.min(1.4, d / 2500) + it.o * .2;
     // Лишние слова в названии — чуть ниже; с номером дома — сначала дома; без номера — улицы и известные места
     return s - (rl.length > 4 && it.full.includes(rl) ? .5 : 0) + Math.max(0, it.w[0].length - qs.length) * .12 + it.o * .5 + Math.min(.4, d / 40000) + (nums.length ? (it.kind === 2 ? 0 : 1) : it.kind === 2 ? 1.6 : it.kind === 3 ? .5 : it.kind === 1 ? .15 : 0);
   };

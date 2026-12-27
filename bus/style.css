@@ -167,3 +167,30 @@ svg{display:block}
 .sw:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
 .sw.on{background:#34c759}
 .sw.on:after{transform:translateX(20px)}
+/* Мои места на главной */
+.pls .it{min-height:66px;gap:12px}
+.qn{display:flex;gap:4px;flex:none}
+.it .tm{flex:none;text-align:right;font-variant-numeric:tabular-nums;min-width:62px}
+.it .tm b{display:block;font-size:18px;white-space:nowrap}
+.oft{display:flex;align-items:center;gap:10px;margin-top:10px;padding:11px 12px 11px 16px}
+.oft .i{flex:1;min-width:0}.oft small{display:block;font-size:13px;color:var(--muted)}.oft b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic.big{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(232,201,156,.16);color:var(--gold)}
+.ic.big svg{width:23px;height:23px}
+.kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px;margin-top:16px}
+.kd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+.kd i{width:50px;height:50px;border-radius:50%;background:var(--card2);display:grid;place-items:center;color:#c3cad6}
+.kd svg{width:23px;height:23px}
+.kd.on{color:var(--gold)}.kd.on i{background:rgba(232,201,156,.2);color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.gob{width:100%;height:52px;border-radius:26px;font-size:17px;margin:0 0 12px}
+/* «Поехали» */
+.dots{display:flex;gap:7px;padding:2px 0 14px;align-items:center}
+.dots i{flex:1;max-width:70px;height:30px;border-radius:15px;background:var(--card2);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;color:var(--muted)}
+.dots svg{width:16px;height:16px}
+.dots .ok{color:var(--green);background:rgba(70,208,140,.14)}
+.dots .on{background:var(--gold);color:#15100a}
+.rd{padding:0 0 16px}
+.rd .cap{font-size:18px;color:#c3cad6;display:flex;align-items:center;gap:9px}
+.rd .big{font-size:46px;font-weight:800;letter-spacing:-1.2px;line-height:1.12;margin:4px 0 8px}
+.rd.txt .big{font-size:30px;letter-spacing:-.5px}
+.rd.hot .big{color:var(--green)}
+.rd .sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:17px;color:#c3cad6}

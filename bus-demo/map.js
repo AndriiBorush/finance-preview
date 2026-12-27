@@ -109,6 +109,7 @@ const src = (n, f) => ready && map.getSource(n).setData(fc(f));
 
 // ---------- Автобусы едут плавно: между ответами сервера двигаем их вдоль линии ----------
 const mv = {};
+let mvT = 8000;
 let busShow = () => 1, busSel = null, busRaf = 0;
 function moveBuses() {
   const t = performance.now(), seen = {};
@@ -122,7 +123,7 @@ function moveBuses() {
   for (const p in mv) if (!seen[p]) delete mv[p];
 }
 function where(m, t) {
-  const f = Math.min(1, (t - m.t) / 8000);
+  const f = Math.min(1, (t - m.t) / mvT);
   if (m.on) { const at = m.a0 + (m.a1 - m.a0) * f, p = posAt(m.d, at); return { at, la: p[0], lo: p[1], h: p[2] }; }
   const g = Math.min(1, f * 4);
   return { at: m.a1, la: m.la0 + (m.b.la - m.la0) * g, lo: m.lo0 + (m.b.lo - m.lo0) * g, h: m.b.head ?? 0 };

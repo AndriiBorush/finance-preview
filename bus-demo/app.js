@@ -1,6 +1,6 @@
 // Экран приложения: панель, поиск, табло, маршрут, поездка
 // Версия — называть Андрею перед каждой публикацией
-const VERSION = '3.2';
+const VERSION = '3.3';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
 // Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
@@ -22,7 +22,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const load = () => { try { return Object.assign({ fav: [], places: [], recent: [], live: DEFAULT_LIVE }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { fav: [], places: [], recent: [], live: DEFAULT_LIVE }; } };
 let S = load(), me = null, view = { k: 'home' }, back = [], liveOk = null, fails = 0, pick = null, det = 'mid';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); };
+const toast = t => { const e = $('toast'); e.textContent = L(t); e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); };
 const num = (r, c = '') => `<span class="num ${c}" style="--h:${r.h}">${esc(r.ref)}</span>`;
 const fmtD = m => m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' м' : (m / 1000).toFixed(1).replace('.', ',') + ' км';
 const mn = m => Math.max(1, Math.round(m)) + ' мин';
@@ -48,7 +48,6 @@ const same = (a, b) => Math.abs(a.la - b.la) < 2e-5 && Math.abs(a.lo - b.lo) < 2
 const toPoint = p => ({ n: p.n, la: p.la, lo: p.lo, ...(p.sk && D.byKey[p.sk] ? { stop: D.byKey[p.sk].i } : p.stop != null ? { stop: p.stop } : {}) });
 function setLabel(pt0, label) {
   if (label === 'Дом' || label === 'Работа') S.places = S.places.filter(p => p.label !== label);
-  S.places = S.places.filter(p => !same(p, pt0));
   const p = { n: pt0.n, la: pt0.la, lo: pt0.lo, label }; if (pt0.stop != null) p.sk = D.stops[pt0.stop].k;
   if (label === 'Дом') S.places.unshift(p); else S.places.push(p);
   if (S.tiles && label in S.tiles) S.tiles[label] = true;
@@ -56,15 +55,6 @@ function setLabel(pt0, label) {
 }
 
 // ---------- Экраны ----------
-function homeV() {
-  const tile = (l, ic) => { const p = place(l); return p ? `<button class="pl" data-go="${S.places.indexOf(p)}"><i>${ic}</i><div><b>${l}</b><small>${esc(p.n)}</small></div></button>` : `<button class="pl no" data-set="${l}"><i>${ic}</i><div><b>${l}</b><small>Указать</small></div></button>`; };
-  const favs = S.fav.map(k => D.byKey[k]).filter(Boolean);
-  const run = new Set(buses.filter(b => !b.park).map(b => b.r));
-  const now = nowMin(), works = r => run.has(r) || r.dirs.some(d => d.dep.some(t => t >= now - 1 && t < now + 90));
-  return [`<div class="find"><button class="pill" data-find>${ICON.search}Куда едем?</button><button class="rb" data-settings aria-label="Настройки">${ICON.gear}</button></div>
-  <div class="hs">${tileOn('Дом') ? tile('Дом', ICON.home) : ''}${tileOn('Работа') ? tile('Работа', ICON.work) : ''}${S.places.map((p, i) => p.label === 'Дом' || p.label === 'Работа' ? '' : `<button class="pl" data-go="${i}"><i>${ICON.star}</i><div><b>${esc(p.label || p.n)}</b></div></button>`).join('')}${favs.map(s => `<button class="pl stp" data-stop="${s.i}"><i>${ICON.bus}</i><div><b>${esc(s.n)}</b></div></button>`).join('')}</div>`,
-  `<div class="grid">${D.routes.map(r => `<button data-route="${r.i}"${works(r) ? '' : ' class="off"'} aria-label="Маршрут ${esc(r.ref)}">${num(r)}</button>`).join('')}</div>`];
-}
 const head = (h, sub, btns = '', lead = '') => `<div class="top">${back.length ? `<button class="rb" data-back aria-label="Назад">${ICON.back}</button>` : ''}${lead}<div class="tt"><h1>${h}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${btns}<button class="rb" data-x aria-label="Закрыть">${ICON.x}</button></div>`;
 const clock = m => hhmm(nowMin() + m);
 function timeCell(l) {
@@ -106,23 +96,23 @@ function routeV() {
   const nextK = b => { let k = d.at.findIndex(a => a > b.at + 20); return k < 0 ? d.st.length - 1 : k; };
   d.st.forEach((si, k) => {
     // Автобусы стоят в списке между теми остановками, где они сейчас едут
-    while (bi < on.length && nextK(on[bi]) <= k) { const b = on[bi++]; if (k) h += `<button class="bs${b.p === view.p ? ' on' : ''}" data-bus="${esc(b.p)}"><i>${ICON.bus}</i><span>${esc(b.p)}</span></button>`; else h += ''; }
+    while (bi < on.length && nextK(on[bi]) <= k) { const b = on[bi++]; if (k) h += `<button class="bs${b.p === view.p ? ' on' : ''}" data-bus="${esc(b.p)}"><i>${ICON.bus}</i></button>`; else h += ''; }
     const s = D.stops[si], ps = sb && sb.d === d && k < nextK(sb);
     let w0 = '', g = '';
     if (sb && sb.d === d) { if (!ps) { w0 = clock(Math.max(0, (d.go[k] - runAt(d, sb.at)) * jam)); g = ' g'; } }
     else if (k < d.st.length - 1) { const a = arrivals(d, k, 1).list[0]; if (a) { w0 = a.live ? (a.m < .8 ? 'сейчас' : mn(a.m)) : clock(a.m); g = a.live ? ' g' : ''; } }
     h += `<button class="st${k ? '' : ' f'}${k === d.st.length - 1 ? ' e' : ''}${ps ? ' ps' : ''}${si === near ? ' me' : ''}" data-stop="${si}"><span class="n">${esc(s.n)}${si === near && view.hi == null ? '<small>ближайшая к тебе</small>' : s.m ? `<small>${esc(s.m)}</small>` : ''}</span><span class="w${g}">${w0}</span></button>`;
   });
-  const title = sb && sb.d === d ? `Автобус ${esc(sb.p)}` : `Маршрут ${esc(r.ref)}`;
+  const title = sb && sb.d === d ? `Автобус ${esc(r.ref)}` : `Маршрут ${esc(r.ref)}`;
   const sub2 = sb && sb.d === d ? `Следующая: ${esc(D.stops[d.st[nextK(sb)]].n)}` : sub;
   return [head(title, sub2, '', num(r, 'l')) + seg, `<div class="ln" style="--h:${r.h}">${h}</div>`];
 }
 // ---------- Поездка ----------
 let pc = null;
 function plans() {
-  const t = view.at, key = [view.from.la, view.from.lo, view.to.la, view.to.lo, t ?? Math.floor(nowMin() * 2)].join();
+  const t = view.at, key = [view.from.la, view.from.lo, view.to.la, view.to.lo, t ?? Math.floor(nowMin() * 2), S.pref?.walk, S.pref?.one].join();
   if (!pc || pc.key !== key) {
-    const was = pc && pc.id === view.id ? pc.res[view.o] : null, res = plan(view.from, view.to, t);
+    const was = pc && pc.id === view.id ? pc.res[view.o] : null, res = plan(view.from, view.to, t, S.pref || {});
     // Время обновилось — выбранный вариант остаётся выбранным
     if (was) { const k = o => o.legs.map(l => l.d.r.id).join('>'); const i = res.findIndex(o => k(o) === k(was)); view.o = Math.max(0, i); }
     pc = { key, res, id: view.id };
@@ -133,19 +123,19 @@ function plans() {
 function tripV() {
   const ft = `<div class="ft"><div class="rows"><button class="r" data-pick="from"><i></i><span>${view.from ? esc(view.from.n) : '<span style="color:var(--muted)">Откуда?</span>'}</span></button><button class="r b" data-pick="to"><i></i><span>${esc(view.to.label || view.to.n)}</span></button></div><button class="rb" data-rev aria-label="Поменять местами">${ICON.swap}</button></div>`;
   const known = S.places.find(p => same(p, view.to));
-  const hd = head(known && known.label ? esc(known.label) : 'Поездка', '', `<button class="rb${known ? ' on' : ''}" data-star aria-label="Сохранить место">${ICON.star}</button>`) + ft;
-  if (view.save) return [hd, `<div class="lbl">Сохранить «${esc(view.to.n)}» как</div><div class="chips"><button class="chip${known?.label === 'Дом' ? ' on' : ''}" data-label="Дом">${ICON.home.replace('<svg', '<svg width="17"')}Дом</button><button class="chip${known?.label === 'Работа' ? ' on' : ''}" data-label="Работа">${ICON.work.replace('<svg', '<svg width="17"')}Работа</button></div><input class="field" id="own" placeholder="Своё название" value="${esc(known && known.label !== 'Дом' && known.label !== 'Работа' ? known.label || '' : '')}"><div class="acts" style="margin-top:12px"><button class="act p" data-own>Сохранить</button>${known ? '<button class="act" data-unsave>Убрать</button>' : ''}</div>`];
+  const hd = head(known && known.label ? esc(known.label) : 'Поездка', '', `<button class="rb${known ? ' on' : ''}" data-star aria-label="Сохранить место">${ICON.star}</button><button class="rb" data-shr aria-label="Поделиться">${G('<path d="M12 15V4M8 7.5L12 3.500l4 4M6 11H5v9h14v-9h-1"/>')}</button>`) + ft;
+  if (view.share) return [hd, `<div class="brd"><button class="it" data-share="0"><span class="ic gold">${ICON.pin}</span><span class="i"><b>Отправить место</b><span class="s">Человек поедет от себя</span></span></button>${view.from ? `<button class="it" data-share="1"><span class="ic gold">${ICON.bus}</span><span class="i"><b>Отправить маршрут</b><span class="s">Тот же путь, что у тебя</span></span></button>` : ''}</div>`];
   if (!view.from) return [hd, `<div class="empty">${me ? 'Ты сейчас не в Батуми, поэтому выбери, откуда ехать.' : 'Не вижу, где ты. Разреши геопозицию или выбери, откуда ехать.'}</div><div class="acts"><button class="act p" data-pick="from">Выбрать, откуда</button></div>`];
   const ps = plans(), base = ps.base, tm = m => hhmm(base + m);
-  const chips = `<div class="chips"><button class="chip${view.at == null ? ' on' : ''}" data-now>Сейчас</button><label class="chip${view.at != null ? ' on' : ''}">${ICON.clock.replace('<svg', '<svg width="17"')}<input type="time" id="at" value="${view.at != null ? hhmm(view.at) : hhmm(nowMin())}" aria-label="Выехать в"></label></div>`;
+  const chips = `<div class="chips"><button class="chip${view.at == null ? ' on' : ''}" data-now>Сейчас</button><label class="chip${view.at != null ? ' on' : ''}">${ICON.clock.replace('<svg', '<svg width="17"')}<input type="time" id="at" value="${view.at != null ? hhmm(view.at) : hhmm(nowMin())}" aria-label="Выехать в"></label><button class="chip${S.pref?.walk ? ' on' : ''}" data-pref="walk">Меньше ходить</button><button class="chip${S.pref?.one ? ' on' : ''}" data-pref="one">Без пересадок</button></div>`;
   if (!ps.length) return [hd, chips + `<div class="empty">Автобусом сюда не добраться: рядом нет остановок. Выбери точку ближе к дороге.</div>`];
   const o = ps[view.o] || ps[0];
-  let h = chips + (ps.later ? '<div class="empty" style="padding-bottom:10px">Сегодня автобусов уже нет. Вот первые утром:</div>' : '');
+  let h = chips + (ps.noOne ? '<div class="empty" style="padding-bottom:10px">Без пересадок сюда не доехать. Вот варианты с пересадкой:</div>' : '') + (ps.later ? '<div class="empty" style="padding-bottom:10px">Сегодня автобусов уже нет. Вот первые утром:</div>' : '');
   h += ps.map((p, i) => {
     const l = p.legs[0], w = l && (l.w.live ? `<em class="g"><i class="lv" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:2px"></i>через ${mn(l.w.t)}</em>` : `<em>автобус в ${tm(l.w.t)}</em>`);
     const bar = p.legs.length ? `<span class="wk">${ICON.walk}${Math.max(1, Math.round(p.wa))}</span>${p.legs.map((l, q) => `${ICON.ch}${num(l.d.r, 'm')}${l.wt ? `${ICON.ch}<span class="wk">${ICON.walk}${Math.ceil(l.wt)}</span>` : ''}`).join('')}${p.wb >= .5 ? `${ICON.ch}<span class="wk">${ICON.walk}${Math.max(1, Math.round(p.wb))}</span>` : ''}` : `<span class="wk">${ICON.walk}пешком, ${fmtD(dist(view.from.la, view.from.lo, view.to.la, view.to.lo) * 1.3)}</span>`;
     const len = p.legs.length ? p.t - p.leave : p.t;
-    return `<button class="op${i === view.o ? ' on' : ''}" data-op="${i}"><div class="a"><b>${dur(len)}</b><span>${p.legs.length ? tm(p.leave) + ' – ' : 'на месте в '}${tm(p.t)}</span>${w || ''}</div><div class="bar">${bar}</div></button>`;
+    return `<button class="op${i === view.o ? ' on' : ''}" data-op="${i}"><div class="a"><b>${dur(len)}</b><span>${p.legs.length ? tm(p.leave) + ' – ' : 'на месте в '}${tm(p.t)}</span>${w || ''}</div><div class="bar">${bar}</div></button>${i === view.o && view.at == null && !ps.later ? `<button class="act p gob" data-ride>${ICON.go}Поехали</button>` : ''}`;
   }).join('');
   return [hd, h + steps(o, tm)];
 }
@@ -158,41 +148,42 @@ function steps(o, tm) {
     if (!q) { if (o.wa >= .5) h += row(w(ICON.walk), dot, `Дойди до остановки <b>${stopName(a)}</b><small>выйти в ${tm(o.leave)} · ${mn(o.wa)}</small>`); }
     else h += row(w(o.legs[q - 1].wt ? ICON.walk : ICON.bus), dot, `Пересадка${o.legs[q - 1].wt ? `: перейди на <b>${stopName(a)}</b>` : ' на этой же остановке'}<small>${o.legs[q - 1].wt ? mn(o.legs[q - 1].wt) + ' пешком · ' : ''}ждать ${mn(l.w.t - (o.legs[q - 1].w.t + o.legs[q - 1].r) - (o.legs[q - 1].wt || 0))}</small>`);
     const later = arrivals(l.d, l.k, 3).list.filter(x => x.m > l.w.t + 2).slice(0, 2).map(x => clock(x.m));
-    h += `<div class="sx" style="--h:${l.d.r.h}"><div class="c">${num(l.d.r)}<div class="q"></div></div><div class="t">в сторону <b>${esc(l.d.to)}</b><small>${l.w.live ? `<span class="g">едет, будет через ${mn(l.w.t)}</span> · ${esc(l.w.b.p)}` : `по расписанию в ${tm(l.w.t)}`}${!q && view.at == null && !o.morning && later.length ? `<br>потом ${later.join(', ')}` : ''}</small><small><button class="via" data-via="${q}">${n} ${plural(n, 'остановка', 'остановки', 'остановок')}, ${mn(arr - l.w.t)} ${view.via === q ? '▴' : '▾'}</button>${view.via === q ? '<br>' + l.d.st.slice(l.k + 1, l.j).map(i => esc(D.stops[i].n)).join('<br>') : ''}</small></div></div>`;
+    h += `<div class="sx" style="--h:${l.d.r.h}"><div class="c">${num(l.d.r)}<div class="q"></div></div><div class="t">в сторону <b>${esc(l.d.to)}</b><small>${l.w.live ? `<span class="g">едет, будет через ${mn(l.w.t)}</span>` : `по расписанию в ${tm(l.w.t)}`}${!q && view.at == null && !o.morning && later.length ? `<br>потом ${later.join(', ')}` : ''}</small><small><button class="via" data-via="${q}">${n} ${plural(n, 'остановка', 'остановки', 'остановок')}, ${mn(arr - l.w.t)} ${view.via === q ? '▴' : '▾'}</button>${view.via === q ? '<br>' + l.d.st.slice(l.k + 1, l.j).map(i => esc(D.stops[i].n)).join('<br>') : ''}</small></div></div>`;
     h += `<div class="sx"><div class="c">${w(ICON.pin)}${dot}</div><div class="t">Выйди на <b>${stopName(b)}</b><small>в ${tm(arr)}</small></div></div>`;
   });
   h += row(w(ICON.flag), '', `<b>${esc(view.to.label || view.to.n)}</b><small>${o.wb >= .5 ? `${mn(o.wb)} пешком · ` : ''}на месте в ${tm(o.t)}</small>`);
   return `<div class="lbl">Как ехать</div><div class="stp2">${h}</div>`;
 }
 function setV() {
-  const pl = (l, ic) => `<div class="tg"><button class="it" data-set="${l}"><span class="ic gold">${ic}</span><span class="i"><b>${l}</b><span class="s">${place(l) ? esc(place(l).n) : 'Указать адрес'}</span></span></button><button class="sw${tileOn(l) ? ' on' : ''}" data-tile="${l}" role="switch" aria-checked="${tileOn(l)}" aria-label="${l} на главной"></button></div>`;
-  return [head('Настройки', ''), `<div class="lbl">На главной</div><div class="brd">${pl('Дом', ICON.home)}${pl('Работа', ICON.work)}</div><div class="lbl">Избранное</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="lbl">Живые автобусы</div><input class="field" id="lu" value="${esc(S.live)}" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
+  const row = (p, l) => { const i = p ? S.places.indexOf(p) : -1, on = l ? tileOn(l) : !p.off; return `<div class="tg"><button class="it" ${p ? `data-edit="${i}"` : `data-set="${l}"`}><span class="ic gold">${p ? iconOf(p) : kindIcon(l)}</span><span class="i"><b>${esc(l || p.label || p.n)}</b><span class="s${p ? ' nm' : ''}">${p ? esc(p.n) : 'Указать адрес'}</span></span></button><button class="sw${on ? ' on' : ''}" ${l ? `data-tile="${l}"` : `data-off="${i}"`} role="switch" aria-checked="${on}" aria-label="На главной"></button></div>`; };
+  return [head('Настройки', ''), `<div class="lbl">Мои места на главной</div><div class="brd">${row(place('Дом'), 'Дом')}${row(place('Работа'), 'Работа')}${S.places.filter(p => p.label !== 'Дом' && p.label !== 'Работа').map(p => row(p)).join('')}</div><div class="acts" style="margin-top:10px"><button class="act" data-add>${G('<path d="M12 5v14M5 12h14"/>')}Добавить место</button></div><div class="lbl">Язык</div><div class="seg" style="--h:38"><button data-lang="ru" class="nm${S.lang !== 'uk' ? ' on' : ''}">Русский</button><button data-lang="uk" class="nm${S.lang === 'uk' ? ' on' : ''}">Українська</button></div><div class="lbl">Копия избранного</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
 }
-const V = { home: homeV, stop: stopV, route: routeV, trip: tripV, set: setV };
+const V = { home: homeV, stop: stopV, route: routeV, trip: tripV, set: setV, routes: routesV, edit: editV, ride: rideV };
 
 // ---------- Панель ----------
 const H = () => window.innerHeight;
 function sizes() {
   const g = 20 + $('hd').offsetHeight, b = $('body'), full = H() - 70, sab = parseFloat(getComputedStyle(b).paddingBottom) || 20;
   const all = g + [...b.children].reduce((s, e) => s + e.offsetHeight + (parseFloat(getComputedStyle(e).marginBottom) || 0) + (parseFloat(getComputedStyle(e).marginTop) || 0), 0) + sab;
-  const mid = Math.min(all, Math.round(H() * (view.k === 'trip' ? .58 : .5)));
+  const mid = Math.min(all, Math.round(H() * (view.k === 'trip' ? .58 : view.k === 'home' ? .55 : .5)));
   return { min: g + (view.k === 'home' ? sab - 16 : sab - 6), mid, full: Math.max(mid, Math.min(all, full)) };
 }
 function setDet(d) { det = d; const h = sizes()[d]; $('sheet').style.height = h + 'px'; $('side').style.bottom = Math.min(h, H() * .62) + 14 + 'px'; }
 padBottom = () => sizes()[det === 'full' ? 'mid' : det];
 function render(keep = true) {
   const y = $('body').scrollTop, x = $('hd').querySelector('.hs')?.scrollLeft, [a, b] = V[view.k]();
-  if ($('hd')._h !== a) { $('hd').innerHTML = a; $('hd')._h = a; if (keep && x) { const h = $('hd').querySelector('.hs'); if (h) h.scrollLeft = x; } }
-  if ($('body')._h !== b) { $('body').innerHTML = b; $('body')._h = b; }
+  if ($('hd')._h !== a) { $('hd').innerHTML = a; tr($('hd')); $('hd')._h = a; if (keep && x) { const h = $('hd').querySelector('.hs'); if (h) h.scrollLeft = x; } }
+  if ($('body')._h !== b) { $('body').innerHTML = b; tr($('body')); $('body')._h = b; }
   $('body').scrollTop = keep ? y : 0;
   if (!drag) setDet(det);
 }
 const typing = () => /INPUT/.test(document.activeElement?.tagName || '') && $('sheet').contains(document.activeElement);
-const refresh = () => { if (!drag && !typing() && D && !view.save) render(); };
+const refresh = () => { if (!drag && !typing() && D && view.k !== 'edit') render(); };
 function go(v, push = true) { if (push && view.k !== 'home') { view.det = det; back.push(view); } if (back.length > 12) back.shift(); view = v; det = v.det || 'mid'; open(); }
 function goBack() { view = back.pop() || { k: 'home' }; det = view.det || 'mid'; open(true); }
 const closeV = () => { back = []; view = { k: 'home' }; det = 'mid'; open(); };
 function open(isBack) {
+  if (R && view.k !== 'ride') stopRide();
   render(false); draw();
   if (view.k === 'route') { const e = $('body').querySelector(view.p ? '.bs.on' : '.me'); if (e) $('body').scrollTop = Math.max(0, e.offsetTop - $('body').offsetTop - 90); }
   if (isBack || !ready) return;
@@ -201,7 +192,7 @@ function open(isBack) {
 function aim() {
   if (view.k === 'stop') { const s = D.stops[view.s]; show(s.la, s.lo, 15.5); }
   if (view.k === 'route') { const b = selBus(); if (b) show(b.la, b.lo, 13.5); else fit(D.routes[view.r].dirs[view.d].g); }
-  if (view.k === 'trip') { const o = view.from && !view.save && plans()[view.o], p = [[view.to.la, view.to.lo]]; if (view.from) p.push([view.from.la, view.from.lo]); if (o) o.legs.forEach((l, q) => { p.push(...ride(l)); if (!q && l.w.b && l.d.at[l.k] - l.w.b.at < 5000) p.push(...coming(l)); }); if (p.length > 1) fit(p, 16.5); else show(view.to.la, view.to.lo, 15.5); }
+  if (view.k === 'trip') { const o = view.from && plans()[view.o], p = [[view.to.la, view.to.lo]]; if (view.from) p.push([view.from.la, view.from.lo]); if (o) o.legs.forEach((l, q) => { p.push(...ride(l)); if (!q && l.w.b && l.d.at[l.k] - l.w.b.at < 5000) p.push(...coming(l)); }); if (p.length > 1) fit(p, 16.5); else show(view.to.la, view.to.lo, 15.5); }
 }
 
 // ---------- Что нарисовано на карте ----------
@@ -245,17 +236,17 @@ function draw() {
     const ds = new Map(s.on.map(([d, k]) => [d, d.at[k]]));
     busShow = b => ds.has(b.d) && b.at < ds.get(b.d) + 25 && !b.park ? 1 : .22;
   }
-  if (view.k === 'trip') {
+  if (view.k === 'trip' || view.k === 'ride') {
     only = new Set(); pins.push(pt(view.to.la, view.to.lo, { i: 'pin' }));
-    const o = view.from && plans()[view.o]; busShow = () => 0;
-    if (view.from) pins.push(pt(view.from.la, view.from.lo, { i: 'from' }));
+    const o = view.k === 'ride' ? R.o : view.from && plans()[view.o], now = view.k === 'ride' ? phase()[1] : 0; busShow = () => 0;
+    if (view.from && view.k !== 'ride') pins.push(pt(view.from.la, view.from.lo, { i: 'from' }));
     if (o) {
       let cur = [view.from.la, view.from.lo];
       const ds = new Map(), wk = b => { const [p, q] = walkPath(cur, b); walks.push(ln(p, { o: q })); };
       o.legs.forEach(l => {
         const a = D.stops[l.d.st[l.k]], b = D.stops[l.d.st[l.j]]; wk([a.la, a.lo]);
         lines.push(ln(ride(l), { c: col(l.d.r), o: 1, a: 1 })); l.d.st.slice(l.k, l.j + 1).forEach(i => only.add(i)); sel.push(a, b); ds.set(l.d, l.d.at[l.j]); cur = [b.la, b.lo];
-        if (l.w.b) { const c = coming(l), one = l === o.legs[0]; if (one) busSel = l.w.b.p; mine.add(l.w.b.p); if (c.length > 1) comes.push(ln(c, { c: col(l.d.r), o: one ? 1 : .5 })); }
+        if (l.w.b) { const c = view.k === 'ride' && phase()[0] === 'ride' && l === o.legs[now] ? [] : coming(l), one = l === o.legs[now ?? 0]; if (one) busSel = l.w.b.p; mine.add(l.w.b.p); if (c.length > 1) comes.push(ln(c, { c: col(l.d.r), o: one ? 1 : .5 })); }
       });
       wk([view.to.la, view.to.lo]);
       busShow = b => ds.has(b.d) && b.at < ds.get(b.d) && !b.park ? (mine.has(b.p) || !mine.size ? 1 : .35) : 0;
@@ -269,40 +260,43 @@ const drawMe = () => src('me', me && inCity() ? [pt(me.la, me.lo)] : []);
 
 // ---------- Живые автобусы ----------
 async function poll() {
-  if (DEMO) { if (document.hidden) return; placeBuses(simBuses()); moveBuses(); liveOk = true; pc = null; refresh(); if (view.k === 'route' && view.p || view.k === 'trip') draw(); return; }
-  if (document.hidden || !S.live) return;
+  if (DEMO) { if (document.hidden) return; mvT = R && R.x > 1 ? 1000 : 8000; placeBuses(simBuses()); moveBuses(); liveOk = true; pc = null; refresh(); if (view.k === 'route' && view.p || view.k === 'trip') draw(); return; }
+  if (document.hidden) return;
   try {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000), r = await fetch(S.live.replace(/\/$/, '') + '/buses', { cache: 'no-store', signal: c.signal }), j = await r.json(); clearTimeout(t);
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000), r = await fetch(DEFAULT_LIVE + '/buses', { cache: 'no-store', signal: c.signal }), j = await r.json(); clearTimeout(t);
     if (!Array.isArray(j.buses)) throw 0;
     placeBuses(j.buses); moveBuses(); liveOk = true; fails = 0;
   } catch (e) { if (++fails >= 3) { buses = []; moveBuses(); liveOk = false; } }
   const n = buses.filter(b => !b.park).length, l = $('live');
   l.classList.toggle('on', liveOk === false || liveOk && !n);
-  l.textContent = liveOk === false ? 'Нет связи с автобусами, показываю расписание' : 'Сейчас автобусы не ходят';
+  l.textContent = L(liveOk === false ? 'Нет связи с автобусами, показываю расписание' : 'Сейчас автобусы не ходят');
   pc = null; refresh();
   if (view.k === 'route' && view.p || view.k === 'trip') draw();
 }
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.2-2134').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.3-2321').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
+  if (what === 'add') $('q').placeholder = 'Какое место добавить?';
+  $('q').placeholder = L($('q').placeholder);
   $('q').focus(); loadP(); results();
 }
 function closeSearch() { $('search').classList.remove('on'); $('q').blur(); sel0 = null; }
 const item = (ic, t, s, data, d = '', c = '') => `<button class="it" ${data}><span class="ic ${c}">${ic}</span><span class="i"><b>${t}</b>${s ? `<span class="s">${s}</span>` : ''}</span>${d ? `<span class="d">${d}</span>` : ''}</button>`;
 let list = [];
 const far = x => inCity() ? fmtD(dist(me.la, me.lo, x.la, x.lo)) : '';
-const row = x => { list.push(x); return item(x.kind === 3 ? ICON.bus : x.kind === 1 ? ICON.road : x.lab === 'Дом' ? ICON.home : x.lab === 'Работа' ? ICON.work : x.lab != null ? ICON.star : x.rec ? ICON.clock : ICON.pin, esc(x.lab || x.n), esc([x.lab ? x.n : '', x.kind === 1 ? 'улица' : x.kind === 2 && !x.cat ? 'дом' : x.cat, x.sub].filter(Boolean).join(' · ')), `data-r="${list.length - 1}"`, far(x), x.lab != null ? 'gold' : x.kind === 3 ? 'blue' : ''); };
-function results() {
+const row = x => { list.push(x); return item(x.kind === 3 ? ICON.bus : x.kind === 1 ? ICON.road : x.lab != null ? iconOf({ label: x.lab, ic: x.ic }) : x.rec ? ICON.clock : ICON.pin, esc(x.lab || x.n), esc([x.lab ? x.n : '', x.kind === 1 ? 'улица' : x.kind === 2 && !x.cat ? 'дом' : x.cat, x.sub].filter(Boolean).join(' · ')), `data-r="${list.length - 1}"`, far(x), x.lab != null ? 'gold' : x.kind === 3 ? 'blue' : ''); };
+function results() { results0(); tr($('res')); }
+function results0() {
   const raw = $('q').value.trim(), el = $('res'); list = []; $('qx').classList.toggle('on', !!raw); el.scrollTop = 0;
   if (!raw) {
     let h = '';
     if (sel0 !== 'to' && sel0 !== 'me' && inCity()) h += item(ICON.me, 'Я здесь', '', 'data-here', '', 'blue');
     h += item(ICON.pin, 'Выбрать на карте', 'Нажми и подержи палец на нужном месте', 'data-onmap');
-    if (sel0 === 'to' || sel0 === 'from') h += S.places.map(p => row({ ...toPoint(p), lab: p.label || '' })).join('');
+    if (sel0 === 'to' || sel0 === 'from') h += S.places.map(p => row({ ...toPoint(p), lab: p.label || '', ic: p.ic })).join('');
     if (S.recent.length) h += '<div class="lbl">Недавние</div>' + S.recent.map(p => row({ ...p, rec: 1 })).join('');
     return el.innerHTML = h;
   }
@@ -333,6 +327,8 @@ function choose(x) {
   closeSearch();
   if (what === 'me') { S.me = { n: p.n, la: p.la, lo: p.lo }; save(); return locate(true); }
   if (what === 'Дом' || what === 'Работа') { setLabel(p, what); return closeV(); }
+  if (what === 'add') return editPlace({ ...p, cat: x.cat });
+  if (what === 'chaddr') { view.p = p; return render(); }
   // Остановку из поиска открываем табло: с него одна кнопка до поездки
   if (what === 'to' && x.stop != null && view.k !== 'trip' && !fs) return go({ k: 'stop', s: x.stop });
   if (view.k === 'trip') { view = { ...view, [what]: p, o: 0, id: Math.random(), save: 0 }; return open(); }
@@ -341,13 +337,16 @@ function choose(x) {
   trip(p);
 }
 const here = () => inCity() ? { n: 'Я здесь', la: me.la, lo: me.lo } : null;
-function trip(to, from = here()) { go({ k: 'trip', from, to, o: 0, id: Math.random() }); }
+function trip(to, from = here()) { seen(to); go({ k: 'trip', from, to, o: 0, id: Math.random() }); }
 
 // ---------- Где я ----------
 let first = true;
+const trText2 = t => S.lang === 'uk' ? trText(t) : t;
+window.addEventListener('hashchange', () => D && fromHash());
 function locate(fly) {
   if (DEMO) {
-    const m = S.me || DEMO_ME, was = me; me = { la: m.la, lo: m.lo }; $('demo').textContent = `Ты здесь: ${m.n}`; drawMe();
+    if (R) return;
+    const m = S.me || DEMO_ME, was = me; me = { la: m.la, lo: m.lo }; $('demo').textContent = trText2(`Ты здесь: ${m.n}`); drawMe();
     if (ready && (fly || !was && view.k === 'home')) map.easeTo({ center: [me.lo, me.la], zoom: Math.max(map.getZoom(), fly ? 16 : 15), offset: [0, -padBottom() / 2 + 20], duration: 700 });
     if (view.k === 'trip' && view.from?.n === 'Я здесь' && dist(view.from.la, view.from.lo, me.la, me.lo) > 5) { view.from = here(); view.o = 0; pc = null; open(); }
     return refresh();
@@ -380,6 +379,8 @@ onPoint = (la, lo) => {
   const w = mapPick; mapPick = null;
   if (w === 'me') { S.me = p; save(); return locate(true); }
   if (w === 'Дом' || w === 'Работа') { setLabel(p, w); return closeV(); }
+  if (w === 'add') return editPlace(p);
+  if (w === 'chaddr' && view.k === 'edit') { view.p = p; setDet('mid'); return render(); }
   if (view.k === 'trip' && (w === 'from' || !view.from)) { view = { ...view, from: p, o: 0, id: Math.random() }; return open(); }
   if (view.k === 'trip' && w === 'to') { view = { ...view, to: p, o: 0, id: Math.random() }; return open(); }
   trip(p);
@@ -401,6 +402,22 @@ document.addEventListener('click', e => {
   if (has('back')) return goBack();
   if (has('x')) return closeV();
   if (has('tile')) { const on = !tileOn(a.tile); S.tiles = { ...S.tiles, [a.tile]: on }; save(); return render(); }
+  if (has('add')) return openSearch('add');
+  if (has('routes')) return go({ k: 'routes' });
+  if (has('often')) { const o = often(); return editPlace(o); }
+  if (has('nooften')) { often().no = 1; save(); return render(); }
+  if (has('edit')) return editPlace(toPoint(S.places[+a.edit]), +a.edit);
+  if (has('off')) { const p = S.places[+a.off]; p.off = p.off ? 0 : 1; save(); return render(); }
+  if (has('kind')) return pickKind(a.kind);
+  if (has('chaddr')) return openSearch('chaddr');
+  if (has('up')) { const i = view.old, [p] = S.places.splice(i, 1); S.places.splice(i - 1, 0, p); view.old--; save(); toast('Сохранено'); return render(); }
+  if (has('lang')) { S.lang = a.lang; save(); $('hd')._h = $('body')._h = null; locate(); return render(); }
+  if (has('pref')) { S.pref = { ...S.pref, [a.pref]: S.pref?.[a.pref] ? 0 : 1 }; save(); view.o = 0; pc = null; for (const k in quick) delete quick[k]; render(); draw(); return aim(); }
+  if (has('shr')) { view.share = view.share ? 0 : 1; return render(false); }
+  if (has('share')) return share(+a.share);
+  if (has('ride')) return startRide();
+  if (has('next')) return next();
+  if (has('fast')) { R.x = R.x > 1 ? 1 : 15; poll(); return render(); }
   if (has('go')) { const p = S.places[+a.go]; return trip({ ...toPoint(p), label: p.label }); }
   if (has('route')) {
     if ($('search').classList.contains('on')) closeSearch();
@@ -420,18 +437,17 @@ document.addEventListener('click', e => {
   if (has('now')) { delete view.at; view.o = 0; pc = null; return open(); }
   if (has('op')) { view.o = +a.op; view.via = null; render(); draw(); return aim(); }
   if (has('via')) { view.via = view.via === +a.via ? null : +a.via; return render(); }
-  if (has('star')) { view.save = view.save ? 0 : 1; return render(false); }
-  if (has('label')) { setLabel(view.to, a.label); view.save = 0; return render(false); }
-  if (has('own')) { setLabel(view.to, $('own').value.trim()); view.save = 0; $('own')?.blur(); return render(false); }
-  if (has('unsave')) { S.places = S.places.filter(p => !same(p, view.to)); save(); view.save = 0; toast('Убрал'); return render(false); }
-  if (t.id === 'bk') { const s = JSON.stringify({ v3: 1, fav: S.fav, places: S.places, tiles: S.tiles }); $('bkt').value = s; try { navigator.clipboard.writeText(s).then(() => toast('Скопировано'), () => {}); } catch (x) {} return; }
+  if (has('star')) { const i = S.places.findIndex(p => same(p, view.to)); return editPlace(i >= 0 ? toPoint(S.places[i]) : view.to, i); }
+  if (has('own')) { $('own').blur(); return savePlace(); }
+  if (has('unsave')) { S.places.splice(view.old, 1); save(); toast('Убрал'); return back.length ? goBack() : closeV(); }
+  if (t.id === 'bk') { const s = JSON.stringify({ v3: 1, lang: S.lang, fav: S.fav, places: S.places, tiles: S.tiles }); $('bkt').value = s; try { navigator.clipboard.writeText(s).then(() => toast('Скопировано'), () => {}); } catch (x) {} return; }
   if (t.id === 'rs') { try { const j = JSON.parse($('bkt').value); S.fav = j.fav || []; S.places = j.places || []; S.v3 = j.v3; S.tiles = j.tiles; migrate(); save(); toast('Восстановлено'); } catch (x) { toast('Это не похоже на копию'); } return; }
 });
 $('q').addEventListener('input', () => { clearTimeout(results.t); results.t = setTimeout(results, 90); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('[data-r]'); if (b && $('q').value.trim()) choose(list[0]); else $('q').blur(); } });
+document.addEventListener('input', e => { if (e.target.id === 'own') view.name = e.target.value; });
 document.addEventListener('change', e => {
   if (e.target.id === 'at' && e.target.value) { const [h, m] = e.target.value.split(':'); view.at = +h * 60 + +m; view.o = 0; pc = null; e.target.blur(); open(); }
-  if (e.target.id === 'lu') { S.live = e.target.value.trim() || DEFAULT_LIVE; save(); fails = 0; toast('Сохранено'); poll(); }
 });
 
 // ---------- Палец на панели ----------
@@ -486,12 +502,12 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.2-2134').then(r => r.json()).then(d => {
+fetch('data.json?v=3.3-2321').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
-  if (DEMO) { $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
+  if (DEMO) { sim = 1; $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
   S.recent.forEach(r => { if (r.k3 && D.byKey[r.k3]) r.stop = D.byKey[r.k3].i; else if (r.kind === 3) r.kind = 0; });
-  render(); initMap(S.last && dist(S.last.la, S.last.lo, 41.64, 41.65) < 45000 ? S.last : { la: 41.6455, lo: 41.638 }, 14.2); locate(); poll();
+  render(); initMap(S.last && dist(S.last.la, S.last.lo, 41.64, 41.65) < 45000 ? S.last : { la: 41.6455, lo: 41.638 }, 14.2); locate(); poll(); fromHash();
   setInterval(poll, 8000); setInterval(refresh, 20000); setInterval(() => { if (!document.hidden) locate(); }, 30000);
   setTimeout(loadP, 1500);
 });
