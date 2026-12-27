@@ -368,8 +368,9 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 .tabs button small{font-size:10.5px;letter-spacing:0;font-weight:500}
 .tabs button{position:relative;-webkit-tap-highlight-color:transparent}
 .tabs button[aria-current="page"] small{font-weight:600}
-.tabs button[aria-current="page"] span{filter:drop-shadow(0 0 7px rgba(139,157,255,.55))}
-.tabs button[aria-current="page"]::after{content:'';position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px 1px rgba(139,157,255,.8)}
+/* Выбранный раздел: светящаяся полоска на краю панели и мягкий свет от неё */
+.tabs button[aria-current="page"]::before{content:'';position:absolute;top:-6px;left:50%;width:22px;height:2.5px;margin-left:-11px;border-radius:0 0 3px 3px;background:#aab8ff;box-shadow:0 0 10px 1px rgba(139,157,255,.9)}
+.tabs button[aria-current="page"]::after{content:'';position:absolute;top:-5px;left:0;right:0;height:54px;border-radius:27px 27px 0 0;background:radial-gradient(ellipse 42px 52px at 50% 0,rgba(139,157,255,.34),transparent);pointer-events:none}
 .tabs button[aria-current="page"],.tabs button[aria-current="page"] small{color:var(--accent)}
 .tabs .fab{width:62px;height:62px;margin:0;align-self:center;justify-self:center;border-radius:50%;background:linear-gradient(150deg,#a5b3ff,#6d82f5);box-shadow:0 8px 22px rgba(109,130,245,.42),inset 0 1px 0 rgba(255,255,255,.35)}
 .tabs .fab svg{width:27px;height:27px;stroke-width:2.7}
