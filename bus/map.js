@@ -60,16 +60,19 @@ function images() {
   img('from', 26, 26, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(13, 13, 9, 0, 7); x.fill(); x.fillStyle = '#5aa9ff'; x.beginPath(); x.arc(13, 13, 6, 0, 7); x.fill(); });
 }
 function initMap(c, z) {
-  map = new maplibregl.Map({ container: 'map', style: STYLE, center: [c.lo, c.la], zoom: z, minZoom: 9.5, maxZoom: 19, maxBounds: [[41.2, 41.3], [42.2, 42.05]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
+  map = new maplibregl.Map({ container: 'map', style: STYLE, center: [c.lo, c.la], zoom: z, minZoom: 9.5, maxZoom: 19, maxBounds: [[40.9, 40.9], [42.4, 42.3]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
   map.addControl(new maplibregl.AttributionControl({ compact: false }), 'top-left');
   map.touchZoomRotate.disableRotation();
   map.on('load', () => {
     images();
-    for (const s of ['line', 'walk', 'stops', 'buses', 'pins', 'me', 'sel']) map.addSource(s, { type: 'geojson', data: fc([]) });
+    for (const s of ['line', 'come', 'walk', 'stops', 'buses', 'pins', 'me', 'sel']) map.addSource(s, { type: 'geojson', data: fc([]) });
     const add = l => map.addLayer(l), LR = { 'line-cap': 'round', 'line-join': 'round' };
     add({ id: 'l0', type: 'line', source: 'line', layout: LR, paint: { 'line-color': '#0b1017', 'line-width': W(10, 5, 14, 10, 18, 18), 'line-opacity': ['get', 'o'] } });
     add({ id: 'l1', type: 'line', source: 'line', layout: LR, paint: { 'line-color': ['get', 'c'], 'line-width': W(10, 3, 14, 6.5, 18, 13), 'line-opacity': ['get', 'o'] } });
     add({ id: 'l2', type: 'symbol', source: 'line', minzoom: 10.5, filter: ['==', ['get', 'a'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': 'arr', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .75, 17, 1.3], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    // Путь автобуса, который ещё едет к моей остановке, — пунктир его цвета
+    add({ id: 'c0', type: 'line', source: 'come', layout: LR, paint: { 'line-color': '#0b1017', 'line-width': W(10, 4, 14, 7.5, 18, 13), 'line-opacity': ['*', .7, ['get', 'o']] } });
+    add({ id: 'c1', type: 'line', source: 'come', layout: LR, paint: { 'line-color': ['get', 'c'], 'line-width': W(10, 2.6, 14, 4.6, 18, 9), 'line-dasharray': [1.1, 2], 'line-opacity': ['get', 'o'] } });
     add({ id: 'w', type: 'line', source: 'walk', layout: LR, paint: { 'line-color': '#eef2f8', 'line-width': 4.5, 'line-dasharray': [.1, 1.9], 'line-opacity': ['get', 'o'] } });
     add({ id: 's0', type: 'circle', source: 'stops', maxzoom: 15.3, minzoom: 12, paint: { 'circle-radius': W(12, 1.6, 15, 4.5), 'circle-color': '#e8c99c', 'circle-stroke-color': '#10151e', 'circle-stroke-width': 1.3, 'circle-opacity': ['get', 'o'], 'circle-stroke-opacity': ['get', 'o'] } });
     add({ id: 's1', type: 'symbol', source: 'stops', minzoom: 15.3, layout: { 'icon-image': 'stop', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.3, .75, 17, 1] }, paint: { 'icon-opacity': ['get', 'o'] } });

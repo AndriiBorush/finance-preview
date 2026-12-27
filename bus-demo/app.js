@@ -1,6 +1,6 @@
 // Экран приложения: панель, поиск, табло, маршрут, поездка
 // Версия — называть Андрею перед каждой публикацией
-const VERSION = '3.0';
+const VERSION = '3.1';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
 // Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
@@ -197,11 +197,13 @@ function open(isBack) {
 function aim() {
   if (view.k === 'stop') { const s = D.stops[view.s]; show(s.la, s.lo, 15.5); }
   if (view.k === 'route') { const b = selBus(); if (b) show(b.la, b.lo, 13.5); else fit(D.routes[view.r].dirs[view.d].g); }
-  if (view.k === 'trip') { const o = view.from && !view.save && plans()[view.o], p = [[view.to.la, view.to.lo]]; if (view.from) p.push([view.from.la, view.from.lo]); if (o) o.legs.forEach(l => p.push(...ride(l))); if (p.length > 1) fit(p, 16.5); else show(view.to.la, view.to.lo, 15.5); }
+  if (view.k === 'trip') { const o = view.from && !view.save && plans()[view.o], p = [[view.to.la, view.to.lo]]; if (view.from) p.push([view.from.la, view.from.lo]); if (o) o.legs.forEach((l, q) => { p.push(...ride(l)); if (!q && l.w.b && l.d.at[l.k] - l.w.b.at < 5000) p.push(...coming(l)); }); if (p.length > 1) fit(p, 16.5); else show(view.to.la, view.to.lo, 15.5); }
 }
 
 // ---------- Что нарисовано на карте ----------
 const ride = l => l.d.g.slice(l.d.gi[l.k], l.d.gi[l.j] + 1);
+// Путь автобуса от того места, где он сейчас, до моей остановки
+const coming = l => { const b = l.w.b, d = l.d, end = d.at[l.k]; if (!b || b.at >= end - 20) return []; const k = d.c.findIndex(x => x > b.at); return [posAt(d, b.at).slice(0, 2), ...d.g.slice(k, d.gi[l.k] + 1)]; };
 const foot = {};
 // Пеший путь по улицам — OpenStreetMap; пока ответа нет, бледная прямая
 function walkPath(a, b) {
@@ -217,7 +219,8 @@ function walkPath(a, b) {
 }
 function draw() {
   if (!ready) return;
-  const lines = [], walks = [], pins = [], sel = []; let only = null; const dim = new Set();
+  const lines = [], walks = [], comes = [], mine = new Set();
+  const pins = [], sel = []; let only = null; const dim = new Set();
   busSel = null; busShow = () => 1;
   if (view.k === 'route') {
     const r = D.routes[view.r], d = r.dirs[view.d], b = selBus(), c = col(r);
@@ -248,13 +251,13 @@ function draw() {
       o.legs.forEach(l => {
         const a = D.stops[l.d.st[l.k]], b = D.stops[l.d.st[l.j]]; wk([a.la, a.lo]);
         lines.push(ln(ride(l), { c: col(l.d.r), o: 1, a: 1 })); l.d.st.slice(l.k, l.j + 1).forEach(i => only.add(i)); sel.push(a, b); ds.set(l.d, l.d.at[l.j]); cur = [b.la, b.lo];
-        if (l.w.b) busSel = busSel || l.w.b.p;
+        if (l.w.b) { const c = coming(l), one = l === o.legs[0]; if (one) busSel = l.w.b.p; mine.add(l.w.b.p); if (c.length > 1) comes.push(ln(c, { c: col(l.d.r), o: one ? 1 : .5 })); }
       });
       wk([view.to.la, view.to.lo]);
-      busShow = b => ds.has(b.d) && b.at < ds.get(b.d) && !b.park ? 1 : 0;
+      busShow = b => ds.has(b.d) && b.at < ds.get(b.d) && !b.park ? (mine.has(b.p) || !mine.size ? 1 : .35) : 0;
     }
   }
-  src('line', lines); src('walk', walks); src('pins', pins); src('sel', sel.map(s => pt(s.la, s.lo, { i: s.i })));
+  src('line', lines); src('come', comes); src('walk', walks); src('pins', pins); src('sel', sel.map(s => pt(s.la, s.lo, { i: s.i })));
   src('stops', D.stops.filter(s => s.on.length || only?.has(s.i)).filter(s => !only || only.has(s.i)).map(s => pt(s.la, s.lo, { i: s.i, o: dim.has(s.i) ? .35 : 1 })));
   drawMe(); paintBuses(performance.now());
 }
@@ -278,7 +281,7 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.0-2049').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.1-2109').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
@@ -478,7 +481,7 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.0-2049').then(r => r.json()).then(d => {
+fetch('data.json?v=3.1-2109').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
   if (DEMO) { $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
