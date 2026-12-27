@@ -203,7 +203,7 @@ svg{display:block}
 .rm .s .k{flex:none}
 .rm .s .nm{overflow:hidden;text-overflow:ellipsis}
 .rm .num.m{height:20px;min-width:30px;font-size:12px}
-.rn.hot b{color:var(--green)}
+.rn.hot b{color:var(--green);font-size:18px}
 .rls{padding:2px 0 12px}
 .rl{display:flex;align-items:center;gap:9px;min-height:38px;font-size:15px;color:var(--muted);white-space:nowrap}
 .rl svg{width:18px;height:18px;margin:0 8px;flex:none}
