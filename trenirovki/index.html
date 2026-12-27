@@ -280,7 +280,11 @@ nav{left:16px;right:16px;bottom:var(--isl);height:64px;padding:0;display:grid;gr
 nav::before,nav::after{content:'';position:absolute;top:0;bottom:0;width:calc(50% - 64px);z-index:-1;border:1px solid rgba(255,255,255,.1);border-radius:32px;background:rgba(28,31,41,.76);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 34px rgba(0,0,0,.5);pointer-events:auto}
 nav::before{left:0}nav::after{right:0}
 nav [data-tab]{justify-content:center;gap:3px;margin:5px;padding:0;border-radius:27px;font-size:11px;font-weight:500;pointer-events:auto}
-nav [data-tab].on{background:rgba(255,255,255,.1)}
+nav [data-tab]{position:relative;-webkit-tap-highlight-color:transparent}
+nav [data-tab].on{font-weight:600}
+/* Выбранный раздел, как в «Финансах»: полоска на краю панели и мягкий свет от неё */
+nav [data-tab].on::before{content:'';position:absolute;top:-6px;left:50%;width:22px;height:2.5px;margin-left:-11px;border-radius:0 0 3px 3px;background:var(--gold);box-shadow:0 0 10px 1px color-mix(in srgb,var(--gold) 85%,transparent)}
+nav [data-tab].on::after{content:'';position:absolute;top:-5px;left:0;right:0;height:54px;border-radius:27px 27px 0 0;background:radial-gradient(ellipse 42px 52px at 50% 0,color-mix(in srgb,var(--gold) 30%,transparent),transparent);pointer-events:none}
 .go{pointer-events:auto;align-self:center;justify-self:center;width:108px;height:64px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;font-weight:700;color:#191309;background:linear-gradient(150deg,#f4d6ac,#cf9f69);box-shadow:0 8px 24px rgba(214,167,112,.35),inset 0 1px 0 rgba(255,255,255,.45)}
 .go svg{width:23px;height:23px}
 .go.fin{color:var(--text);background:#2b303d;box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.1)}
@@ -401,7 +405,7 @@ h3{font-size:20px;font-weight:700;color:var(--text);text-transform:none;letter-s
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 14;
+const VERSION = 15;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],

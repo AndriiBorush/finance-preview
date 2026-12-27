@@ -57,24 +57,40 @@ const FIG = (() => {
   const limb = (A, B, k, P, a, s = 1) => { const l = len(A, B), ux = (B[0] - A[0]) / l, uy = (B[1] - A[1]) / l, w = dir(a);
     return p => { const X = p[0] - A[0], Y = p[1] - A[1], q = (X * ux + Y * uy) * s / k, t = (Y * ux - X * uy) / k; return [P[0] + q * w[0] - t * w[1], P[1] + q * w[1] + t * w[0]]; }; };
 
+  // Плечо и рука одним куском: у ключицы и лопатки мышца держится за тело, к локтю целиком идёт за рукой.
+  // S — сустав, a0 — угол руки на рисунке, base — поворот тела, a — видимый угол руки, s — видимая длина, O — линия крепления, B — радиус «шара» плеча
+  const near = (p, O) => { let m = 1e9; for (let i = 1; i < O.length; i++) { const a = O[i - 1], b = O[i], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); m = Math.min(m, Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t)); } return m; };
+  // g (вид спереди) — рука идёт на зрителя: дельта остаётся круглой шапкой, а рука укорачивается под ней
+  function shoulder({ S, a0, L, k, O, B, D }, P, base, r, s, g) {
+    const w0 = Math.max(0.12, 1 - (r > 0 ? 75 : 45) / Math.max(1, Math.abs(r))), q = 1 - (1 - s) * L / (L - B), d = dir(base + a0 + r), b = B / k;
+    return p => { const n = near(p, O), w = w0 + (1 - w0) * ss(n / D), o = [(p[0] - S[0]) / k, (p[1] - S[1]) / k], v = rot(o, [0, 0], base + r * w * (g ?? 1));
+      if (g !== undefined) { const h = ss((n + Math.max(0, p[0] - S[0] - 8) * 0.7 * (1 - Math.max(0, s)) - mix(82, 50, ss(s / 0.18))) / 36), e = rot(o, [0, 0], base + r), t = 0.55 + 0.45 * Math.max(0, s), x = (e[0] * d[0] + e[1] * d[1]) * s, y = (e[1] * d[0] - e[0] * d[1]) * t;
+        return [P[0] + mix(v[0], x * d[0] - y * d[1], h), P[1] + mix(v[1], x * d[1] + y * d[0], h)]; }
+      let x = v[0] * d[0] + v[1] * d[1], y = v[1] * d[0] - v[0] * d[1];
+      if (x > b) { y *= 1 - 0.6 * (1 - Math.max(0, s)) * ss((x - b * 0.4) / 6); x = b + (x - b) * q; }
+      return [P[0] + x * d[0] - y * d[1], P[1] + x * d[1] + y * d[0]]; };
+  }
+  const SIDE = { S: SH, a0: angOf(SH, EL), L: len(SH, EL), k: K, O: [[492, 336], [505, 316], [560, 300], [596, 304]], B: 45, D: 62 };
+  const FRONT = { S: FS, a0: angOf(FS, FE), L: len(FS, FE), k: KF, O: [[508, 228], [522, 218], [545, 217], [566, 226]], B: 46, D: 62 };
+
   // список частей в порядке рисования: [часть, куда переносить точку, яркость]
   function parts(ex, P) {
     if (ex.v === 'front') {
       const J = front(P), s = P.s || {}, a0 = angOf(FS, FE), out = [['fbody', J.at, 1]];
-      const U = limb(FS, FE, KF, J.sh, P.ua, s.ua ?? 1), F = limb(FE, FG, KF, J.el, P.fa, s.fa ?? 1), w = 0.45 + 0.55 * Math.abs(s.ua ?? 1), D = p => { const q = J.at(rot(p, FS, (P.ua - a0) * 0.8)); return [J.sh[0] + (q[0] - J.sh[0]) * (q[0] > J.sh[0] ? w : 1), q[1]]; };
-      for (const m of [p => p, J.m]) out.push(['fupper', p => m(U(p)), 1], ['fdelt', p => m(D(p)), 1], ['ffore', p => m(F(p)), 1]);
+      const U = shoulder(FRONT, J.sh, 0, P.ua - a0, s.ua ?? 1, ss((s.ua ?? 1) / 0.85)), F = P.up ? limb(EL, GR, K * len(EL, GR) / K / (len(FE, FG) / KF), J.el, P.fa) : limb(FE, FG, KF, J.el, P.fa, s.fa ?? 1);
+      for (const m of [p => p, J.m]) out.push(['farm', p => m(U(p)), 1], [P.up ? 'fore' : 'ffore', p => m(F(p)), 1]);
       return [out, J];
     }
     const J = side(P), s = P.s || {}, D = 0.42;
     const leg = (th, sn, ft) => { const a = sn - angOf(KN, AN) - (th - angOf(HIP, KN)), b = ft - (sn - angOf(KN, AN)), H = limb(HIP, KN, K, J.hip, th);
       return p => H(rot(rot(p, AN, b * ss((p[1] - 1375) / 80)), KN, a * ss((p[1] - 1030) / 130))); };
-    const arm = (ua, fa, el) => { let r = ua - J.up - angOf(SH, EL); r = ((r + 150) % 360 + 360) % 360 - 150;
-      const e = [el[0] - J.sh[0], el[1] - J.sh[1]], l = Math.hypot(e[0], e[1]);
-      return [limb(SH, EL, K, J.sh, l > 0.5 ? angOf([0, 0], e) : ua, l / UA), p => J.torso(rot(p, SH, r * 0.5)), limb(EL, GR, K, el, fa, s.fa ?? 1)]; };
-    const [U, De, F] = arm(P.ua, P.fa, J.el), [U2, De2, F2] = arm(P.ua2 ?? P.ua, P.fa2 ?? P.fa, J.el2);
+    const arm = (ua, fa, el) => { const e = [el[0] - J.sh[0], el[1] - J.sh[1]], l = Math.hypot(e[0], e[1]), a = l > 0.5 ? angOf([0, 0], e) : ua;
+      const r = ((a - J.up - SIDE.a0 + 150) % 360 + 360) % 360 - 150;
+      return [shoulder(SIDE, J.sh, J.up, r, l / UA), limb(EL, GR, K, el, fa, s.fa ?? 1)]; };
+    const [U, F] = arm(P.ua, P.fa, J.el), [U2, F2] = arm(P.ua2 ?? P.ua, P.fa2 ?? P.fa, J.el2);
     const ft = P.ft ?? 0;
-    return [[['leg', leg(P.th2 ?? P.th, P.sh2 ?? P.sh, P.ft2 ?? ft), D], ['upper', U2, D], ['delt', De2, D], ['fore', F2, D],
-      ['torso', J.torso, 1], ['leg', leg(P.th, P.sh, ft), 1], ['upper', U, 1], ['delt', De, 1], ['fore', F, 1]], J];
+    return [[['leg', leg(P.th2 ?? P.th, P.sh2 ?? P.sh, P.ft2 ?? ft), D], ['arm', U2, D], ['fore', F2, D],
+      ['torso', J.torso, 1], ['leg', leg(P.th, P.sh, ft), 1], ['arm', U, 1], ['fore', F, 1]], J];
   }
 
   // ---------- мышцы: области на рисунках ----------
@@ -83,9 +99,9 @@ const FIG = (() => {
     abs: { torso: [[616, 484], [650, 492], [652, 600], [650, 680], [640, 750], [628, 760], [618, 690], [600, 640], [606, 560]] },
     lats: { torso: [[456, 470], [500, 456], [540, 424], [562, 424], [556, 490], [540, 560], [520, 620], [502, 656], [490, 640], [468, 560], [448, 490]] },
     back: { torso: [[496, 235], [480, 285], [450, 312], [434, 350], [428, 420], [440, 480], [462, 466], [500, 442], [530, 414], [490, 395], [470, 360], [478, 325], [524, 304], [520, 270]], fbody: [[463, 180], [500, 208], [536, 222], [505, 226], [462, 222]] },
-    delts: { delt: [[455, 285], [660, 285], [660, 410], [455, 410]], upper: [[500, 290], [600, 300], [645, 342], [600, 382], [555, 396], [500, 400]], fdelt: [[500, 200], [610, 200], [610, 355], [500, 355]], fupper: [[515, 230], [605, 230], [600, 300], [575, 335], [545, 298], [515, 280]] },
-    biceps: { upper: [[620, 322], [680, 318], [742, 330], [750, 366], [716, 372], [690, 366], [640, 372], [606, 376], [634, 346]] },
-    triceps: { upper: [[560, 400], [610, 384], [650, 392], [690, 366], [738, 392], [752, 420], [640, 436], [575, 424]] },
+    delts: { arm: [[466, 290], [606, 296], [634, 326], [646, 346], [600, 377], [560, 391], [515, 396], [480, 385]], farm: [[500, 200], [585, 225], [612, 285], [600, 322], [577, 340], [560, 318], [545, 298], [526, 268], [500, 232]] },
+    biceps: { arm: [[620, 322], [680, 318], [742, 330], [750, 366], [716, 372], [690, 366], [640, 372], [606, 376], [634, 346]] },
+    triceps: { arm: [[560, 400], [610, 384], [650, 392], [690, 366], [738, 392], [752, 420], [640, 436], [575, 424]] },
     forearm: { fore: [[730, 330], [800, 320], [955, 332], [962, 382], [860, 430], [735, 428]] },
   };
 
@@ -121,8 +137,8 @@ const FIG = (() => {
     incline: { A: { x: 112, y: 108, t: -130, th: 9, sh: 96.5, ua: 76, fa: -90, fl: 0.6, s: { fa: 0.95 } }, B: { x: 112, y: 108, t: -130, th: 9, sh: 96.5, ua: -72, fa: -88, fl: 0.6 }, pic: 0,
       sc: 1.15, ox: 0, under: () => { const b = go([112, 108], 140, 14), a = go(b, -130, -2), c = go(b, -130, 66); return ln([98, 125], [98, FLOOR], C.eq, 4) + ln([84, FLOOR], [128, FLOOR], C.eq, 3) + ln(a, c, '#737d8f', 8) + ln(a, c, '#343b48', 6.8) + pad(94, 134, 118); },
       over: J => G.hex(J.ha) },
-    pecdeck: { A: { ua: 2, fa: -89 }, B: { ua: 2, fa: -91, s: { ua: -0.22 } }, sc: 2.05, oy: 141, pic: 0.25,
-      under: J => ln([56, 26], [144, 26], C.eq, 2) + pad(85, 115, 30, 100), over: J => [J.ha, J.haL].map(h => ln([h[0], h[1] + 12], [h[0], h[1] - 2], '#737d8f', 4.4) + ln([h[0], h[1] + 12], [h[0], h[1] - 2], '#343b48', 3.7)).join('') },
+    pecdeck: { A: { ua: 0, fa: -90, up: 1 }, B: { ua: 0, fa: -91, up: 1, s: { ua: -0.1 } }, sc: 2.05, oy: 141, pic: 0.25,
+      under: J => ln([56, 26], [144, 26], C.eq, 2) + pad(85, 115, 30, 100), over: J => [J.ha, J.haL].map((h, i) => { const x = h[0] + (i ? 5.2 : -5.2); return ln([x, h[1] + 16], [x, h[1] + 3], '#737d8f', 3.6) + ln([x, h[1] + 16], [x, h[1] + 3], '#343b48', 2.9); }).join('') },
     dbpress: { A: { ...sit, x: 92, y: 111, t: -92, ua: 72, fa: -90, s: { ua: 0.6 } }, M: { ...sit, x: 92, y: 111, t: -92, ua: -8, fa: -89, s: { ua: 0.42 } }, B: { ...sit, x: 92, y: 111, t: -92, ua: -84, fa: -89 }, pic: 0.25,
       under: () => ln([79, 118], [77, 62], '#737d8f', 6) + ln([79, 118], [77, 62], '#343b48', 5) + G.seat(74, 116, 120.6), over: J => G.hex(J.ha) },
     lateral: { A: { ua: 78, fa: 79 }, B: { ua: -1, fa: 5 }, under: () => '', over: J => G.hex(J.ha) + G.hex(J.haL) },
@@ -169,7 +185,7 @@ const FIG = (() => {
   // ---------- рисование ----------
   // Холст один на всё приложение: переезжает в открытое упражнение.
   let cv = null, gl = null, pr, buf, tMan, tMask, maskFor = '', img = null, loc = {};
-  const N = 14, mesh = {};
+  const N = 14, FINE = 6, mesh = {};
   function init() {
     cv = document.createElement('canvas'); cv.className = 'figcv';
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; });
@@ -208,9 +224,11 @@ const FIG = (() => {
   // сетка части: точки рисунка, места на листе, порядок треугольников
   function grid(n) {
     if (mesh[n]) return mesh[n];
-    const { b, a } = MAN.parts[n], nx = Math.ceil((b[2] - b[0]) / N), ny = Math.ceil((b[3] - b[1]) / N), P = [], T = [], I = [];
+    const { b, a } = MAN.parts[n], st = /arm/.test(n) ? FINE : N, nx = Math.ceil((b[2] - b[0]) / st), ny = Math.ceil((b[3] - b[1]) / st), P = [], T = [], I = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u1 = i / nx, v1 = j / ny; P.push([mix(b[0], b[2], u1), mix(b[1], b[3], v1)]); T.push([(a[0] + a[2] * u1) / MAN.size[0], (a[1] + a[3] * v1) / MAN.size[1]]); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * (nx + 1) + i; I.push(o, o + 1, o + nx + 1, o + 1, o + nx + 2, o + nx + 1); }
+    // у руки верх плеча рисуется последним и лежит поверх неё
+    if (st === FINE) { const O = (n === 'arm' ? SIDE : FRONT).O, t = []; for (let i = 0; i < I.length; i += 3) t.push([near(P[I[i]], O), I.slice(i, i + 3)]); I.splice(0, I.length, ...t.sort((x, y) => y[0] - x[0]).flatMap(q => q[1])); }
     return mesh[n] = { P, T, I, V: new Float32Array(I.length * 4) };
   }
   // рисует кадр; возвращает false, если рисовать нечем (тогда видна готовая картинка)
