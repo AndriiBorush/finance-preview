@@ -183,33 +183,56 @@ svg{display:block}
 .kd.on{color:var(--gold)}.kd.on i{background:rgba(232,201,156,.2);color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .gob{padding-bottom:12px}
 .gob .act{height:50px;border-radius:25px;font-size:16px}
-.lnk{display:block;margin:6px auto 0;padding:12px 20px;font-size:15px;color:var(--muted)}
 .rs{display:flex;align-items:center}
 .rs .it{flex:1;min-width:0}
 .rs+.rs,.rs+.it,.it+.rs{border-top:1px solid var(--line)}
 .sv{flex:none;width:46px;height:52px;margin-right:-10px;display:grid;place-items:center;color:#465064}
 .sv svg{width:22px;height:22px}
 .sv.on{color:var(--gold)}
-/* «Поехали»: низкая строка, карта открыта */
-.rn{display:flex;align-items:center;gap:10px;padding-bottom:12px}
-.rm{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:50px}
-.rm .ic{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(232,201,156,.16);color:var(--gold)}
-.rm .ic svg{width:23px;height:23px}
-.rm .num.l{min-width:46px;height:46px;border-radius:14px}
-.rm .i{flex:1;min-width:0}
-.rm b{display:block;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rm .s{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:15px;color:var(--muted);white-space:nowrap}
-.rm .s i{font-style:normal}
-.rm .s .k{flex:none}
-.rm .s .nm{overflow:hidden;text-overflow:ellipsis}
-.rm .num.m{height:20px;min-width:30px;font-size:12px}
-.rn.hot b{color:var(--green);font-size:18px}
-.rls{padding:2px 0 12px}
-.rl{display:flex;align-items:center;gap:9px;min-height:38px;font-size:15px;color:var(--muted);white-space:nowrap}
-.rl svg{width:18px;height:18px;margin:0 8px;flex:none}
-.rl .k{flex:none}
-.rl .nm{overflow:hidden;text-overflow:ellipsis}
-.rl.on{color:var(--text)}
+/* «Поехали»: одна карточка, одна большая цифра */
+#sheet.ride{background:linear-gradient(160deg,hsl(var(--h) 60% 40%/.34),transparent 58%),rgba(15,20,30,.94);transition:height .3s cubic-bezier(.2,.8,.2,1),background .4s}
+#sheet.ride #hd{padding:0 20px}
+#sheet.ride #body{padding-left:20px;padding-right:20px}
+.rs1{display:flex;align-items:center;justify-content:space-between}
+.rs1 .st{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:hsl(var(--h) 90% 76%)}
+.rs1 .st svg{width:20px;height:20px}
+.rs1 .rb{width:36px;height:36px;background:rgba(255,255,255,.1);color:#fff}
+.rs1 .rb svg{width:15px;height:15px}
+.rs2{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px}
+.bg{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-size:84px;font-weight:700;letter-spacing:-3px;line-height:1;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bg small{font-size:25px;font-weight:600;letter-spacing:-.3px;margin-left:9px;color:#dfe4ec}
+.bg.tx{font-size:31px;letter-spacing:-.6px}
+.by{flex:none;text-align:center}
+.by small{display:block;margin-top:5px;font-size:14px;font-weight:600;color:#c3cad6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num.x{min-width:58px;height:44px;font-size:25px;border-radius:14px;padding:0 10px}
+.rs3{display:flex;gap:6px;font-size:17px;font-weight:600;color:#fff;white-space:nowrap}
+.rs3 .k{flex:none;color:#a4adbc;font-weight:500}
+.rs3 .nm{overflow:hidden;text-overflow:ellipsis}
+.tk{display:flex;align-items:center;margin-top:18px;height:20px}
+.tl{flex:1;display:flex;align-items:center;gap:7px;margin-right:16px}
+.tl i{position:relative;display:block;height:6px}
+.tl .bs{flex:4;border-radius:3px;background:hsl(var(--h) 45% 34%)}
+.tl .bs u{display:block;height:100%;border-radius:3px;background:hsl(var(--h) 78% 64%)}
+.tl .wk{flex:none;width:45px;background:radial-gradient(circle,#7c889b 2.2px,transparent 2.7px) 0 0/9px 6px repeat-x}
+.tl .wk u{display:block;height:100%;background:radial-gradient(circle,#fff 2.2px,transparent 2.7px) 0 0/9px 6px repeat-x}
+.tl em{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 5px rgba(90,169,255,.25);transition:left .6s linear;z-index:1}
+.tk svg{width:17px;height:17px;color:#a4adbc;margin-right:5px}
+.tk b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+/* Пора действовать: вся карточка яркая */
+#sheet.ride.fill{background:linear-gradient(160deg,hsl(var(--h) 82% 70%),hsl(var(--h) 72% 56%))}
+#sheet.ride.fill:after{background:hsl(var(--h) 72% 56%)}
+.fill #grab:after{background:rgba(0,0,0,.25)}
+.fill .st,.fill .bg,.fill .rs3,.fill .rs3 .k,.fill .by small,.fill .tk b,.fill .tk svg{color:#0a0f16}
+.fill .rs1 .rb{background:rgba(0,0,0,.14);color:#0a0f16}
+.fill .num.x{background:#0a0f16;color:#fff}
+.fill .tl .bs{background:rgba(0,0,0,.2)}.fill .tl .bs u{background:#0a0f16}
+.fill .tl .wk{background-image:radial-gradient(circle,rgba(0,0,0,.45) 2.2px,transparent 2.7px)}
+.fill .tl em{box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.fill .act{background:rgba(0,0,0,.16);color:#0a0f16}
+/* Главная: без пустоты снизу, цифры крупнее */
+#sheet.home #body{padding-bottom:calc(6px + var(--sab))}
+.home .pls .num.m{min-width:42px;height:30px;font-size:16px;border-radius:9px}
+.home .pls .tm b{font-size:21px}
 #pills{position:fixed;left:14px;z-index:30;display:flex;gap:8px;transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
 #pills button{height:48px;padding:0 17px;border-radius:24px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #pills svg{width:19px;height:19px}
