@@ -58,7 +58,7 @@ function homeV() {
   });
   const of = often();
   return [`<div class="find"><button class="pill" data-find>${ICON.search}<span>Куда едем?</span></button><button class="rb" data-settings aria-label="Настройки">${ICON.gear}</button></div>`,
-  `${rows.length ? `<div class="brd pls">${rows.join('')}</div>` : ''}${of ? `<div class="brd oft"><div class="i"><small>Часто ездишь сюда</small><b>${esc(of.n)}</b></div><button class="chip on" data-often>Сохранить</button><button class="rb" data-nooften aria-label="Не предлагать">${ICON.x}</button></div>` : ''}<div class="acts" style="margin-top:12px"><button class="act" data-add>${G('<path d="M12 5v14M5 12h14"/>')}Добавить место</button><button class="act" data-routes>${ICON.bus}Маршруты</button></div>`];
+  `${rows.length ? `<div class="brd pls">${rows.join('')}</div>` : ''}${of ? `<div class="brd oft"><div class="i"><small>Часто ездишь сюда</small><b>${esc(of.n)}</b></div><button class="chip on" data-often>Сохранить</button><button class="rb" data-nooften aria-label="Не предлагать">${ICON.x}</button></div>` : ''}<button class="lnk" data-routes>Все маршруты</button>`];
 }
 function routesV() {
   const run = new Set(buses.filter(b => !b.park).map(b => b.r)), now = nowMin();
@@ -76,13 +76,20 @@ function editPlace(p, old = -1) {
 function editV() {
   const v = view, ic = `<span class="ic gold big">${kindIcon(v.ic)}</span>`;
   return [head(v.old >= 0 ? 'Моё место' : 'Новое место', `<span class="nm">${esc(v.p.n)}</span>`, '', ic),
-  `<input class="field" id="own" placeholder="Название" value="${esc(v.name)}" maxlength="40"><div class="kinds">${KINDS.map(k => `<button class="kd${k[0] === v.ic ? ' on' : ''}" data-kind="${k[0]}"><i>${G(k[1])}</i><span>${k[0]}</span></button>`).join('')}</div><div class="acts" style="margin-top:14px"><button class="act p" data-own>Сохранить</button>${v.old >= 0 ? '<button class="act" data-unsave>Удалить</button>' : ''}</div>${v.old >= 0 ? `<div class="acts"><button class="act" data-chaddr>Другой адрес</button>${v.old > 0 ? '<button class="act" data-up>Выше в списке</button>' : ''}</div>` : ''}`];
+  `<input class="field" id="own" placeholder="Название" value="${esc(v.name)}" maxlength="40"><div class="kinds">${KINDS.map(k => `<button class="kd${k[0] === v.ic ? ' on' : ''}" data-kind="${k[0]}"><i>${G(k[1])}</i><span>${k[0]}</span></button>`).join('')}</div><div class="acts" style="margin-top:14px"><button class="act p" data-own>Сохранить</button>${v.old >= 0 ? '<button class="act" data-unsave>Удалить</button>' : ''}</div>${v.old >= 0 ? `<div class="acts"><button class="act" data-chaddr>Другой адрес</button><button class="act" data-share="0">${SHARE}Поделиться</button></div>${v.old > 0 ? '<div class="acts"><button class="act" data-up>Выше в списке</button></div>' : ''}` : ''}`];
 }
 function pickKind(k) {
   // Название меняем вместе со значком, только если человек не вписал своё
   const auto = KINDS.some(x => x[0] === view.name) || view.name === view.p.n || !view.name.trim();
   view.ic = k; if (auto) view.name = k === 'Другое' ? view.p.n : k; render();
 }
+// Звёздочка: сохранить одним нажатием, название и значок подбираем сами
+function quickSave(x) {
+  const g = guessKind(x), p = { n: x.n, la: x.la, lo: x.lo, label: g === 'Другое' || place(g) ? x.n : g, ic: g };
+  if (x.stop != null) p.sk = D.stops[x.stop].k;
+  S.places.push(p); save(); toast('Сохранено. Звёздочка ещё раз — изменить');
+}
+const savedAt = x => S.places.findIndex(p => same(p, x));
 function savePlace() {
   const v = view, label = (v.name || '').trim() || v.p.n, solo = label === 'Дом' || label === 'Работа';
   const p = { n: v.p.n, la: v.p.la, lo: v.p.lo, label, ic: v.ic }; if (v.p.stop != null) p.sk = D.stops[v.p.stop].k; else if (v.p.sk) p.sk = v.p.sk;
@@ -96,13 +103,16 @@ function savePlace() {
 }
 
 // ---------- Поделиться ----------
+const SHARE = G('<path d="M12 15V4M8 7.5L12 3.500l4 4M6 11H5v9h14v-9h-1"/>');
 const shareUrl = whole => {
   const e = p => [p.la.toFixed(5), p.lo.toFixed(5), encodeURIComponent(p.n === 'Я здесь' ? '' : p.n)].join(','), base = location.href.split('#')[0].split('?')[0];
-  return `${base}#to=${e(view.to)}${whole && view.from ? '&from=' + e(view.from) : ''}`;
+  return `${base}#to=${e(view.to || view.p)}${whole && view.from ? '&from=' + e(view.from) : ''}`;
 };
+// Из поездки уходит весь путь и время, из «Моего места» — только место
 async function share(whole) {
-  const url = shareUrl(whole), text = L(whole ? 'Маршрут на автобусе: ' : 'Встречаемся здесь: ') + view.to.n;
-  view.share = 0; render();
+  const url = shareUrl(whole), o = whole && (view.k === 'ride' ? R.o : view.from && plans()[view.o]);
+  const at = o && hhmm(view.k === 'ride' ? rideEta() : plans().base + o.t), bus = o && o.legs.map(l => l.d.r.ref).join(' → ');
+  const text = o ? `${bus ? L('Автобус') + ' ' + bus : L('Иду пешком')}, ${L('буду в')} ${at}. ${L('Куда')}: ${view.to.n}` : L('Встречаемся здесь: ') + (view.to || view.p).n;
   if (navigator.share) { try { await navigator.share({ text, url }); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); toast('Ссылка скопирована'); } catch (e) { toast('Не получилось скопировать'); }
 }
@@ -123,11 +133,11 @@ function startRide() {
   ph.push(['end'], ['done']);
   // Звук разрешён только после нажатия — включаем его здесь
   try { const A = window.AudioContext || window.webkitAudioContext; R = { snd: new A() }; } catch (e) { R = {}; }
-  Object.assign(R, { to: view.to, from: view.from, o, ph, i: 0, at: null, said: {}, x: 1, last: nowMin() });
+  Object.assign(R, { to: view.to, from: view.from, o, ph, i: 0, at: null, said: {}, x: 1, last: nowMin(), start: plans().base });
   if (!DEMO && navigator.geolocation) R.w = navigator.geolocation.watchPosition(p => { me = { la: p.coords.latitude, lo: p.coords.longitude }; drawMe(); tick(); }, () => {}, { enableHighAccuracy: true, maximumAge: 3000 });
   awake();
   R.t = setInterval(tick, DEMO ? 500 : 4000);
-  go({ k: 'ride', to: view.to, from: view.from }); enter();
+  go({ k: 'ride', to: view.to, from: view.from, det: 'min' }); enter();
 }
 async function awake() { try { R.wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function stopRide() {
@@ -195,24 +205,49 @@ function demoMove() {
     if (b) { R.bus = b.p; const l0 = leg(); R.b0 = t; next(); R.at = l0.d.at[l0.k]; }
   } else if (k === 'ride') { const l = leg(), p = posAt(l.d, atRun(l.d, l.d.go[l.k] + t - (R.b0 ?? R.t0))); me = { la: p[0], lo: p[1] }; }
 }
+// Во сколько буду на месте (часы города, минуты)
+function rideEta() {
+  const [k, q] = phase(), now = nowMin(), o = R.o, wb = o.wb || 0;
+  if (k === 'done') return now;
+  if (k === 'end') return now + (inCity() ? dist(me.la, me.lo, R.to.la, R.to.lo) * 1.3 / 80 : o.legs.length ? wb : o.wa);
+  // Впереди пересадка — время из плана
+  if (q < o.legs.length - 1) return Math.max(now + 1, R.start + o.t);
+  const l = leg();
+  return now + (k === 'ride' ? Math.max(0, (l.d.go[l.j] - runAt(l.d, R.at)) * jam) : l.w.t + l.r) + wb;
+}
+// Одна низкая строка: что делать сейчас. Остальное — если потянуть вверх или нажать на неё
 function rideV() {
-  const [k] = phase(), big = (cap, n, sub, c = '') => `<div class="rd ${c}"><div class="cap">${cap}</div><div class="big">${n}</div><div class="sub">${sub}</div></div>`;
-  const l = k === 'end' || k === 'done' ? null : leg(), now = nowMin(), bus = l && num(l.d.r); let h, b = '';
+  const [k] = phase(), l = k === 'end' || k === 'done' ? null : leg(), now = nowMin(), to = esc(R.to.label || R.to.n), nm = s => `<span class="nm">${esc(s)}</span>`;
+  let ic = `<span class="ic gold">${ICON.walk}</span>`, h, s, b = '', hot = 0;
   if (k === 'walk') {
-    const s = D.stops[l.d.st[l.k]], w = inCity() ? walkMin(dist(me.la, me.lo, s.la, s.lo)) : R.i ? 2 : R.o.wa, n = nextAt(l.d, l.k, w, { now }) || l.w, slack = n.t - w - 1;
+    const st = D.stops[l.d.st[l.k]], w = inCity() ? walkMin(dist(me.la, me.lo, st.la, st.lo)) : R.i ? 2 : R.o.wa, n = nextAt(l.d, l.k, w, { now }) || l.w, slack = n.t - w - 1;
     const home = !R.i && (!inCity() || dist(me.la, me.lo, R.from.la, R.from.lo) < 60);
-    const sub = `${bus}<span>${n.live ? `через ${mn(n.t)}` : `в ${clock(n.t)}`}</span><span>идти ${mn(w)}</span>`;
-    h = home && slack > 1 ? big(`Выходи через`, dur(slack), sub) : big(home ? 'Выходи сейчас' : 'Иди к остановке', `<span class="nm">${esc(s.n)}</span>`, sub, 'txt');
+    h = home ? slack > 1 ? `Выходи через ${dur(slack)}` : 'Выходи сейчас' : 'Иди к остановке';
+    s = home ? `${num(l.d.r, 'm')}<span>${n.live ? `через ${mn(n.t)}` : `в ${clock(n.t)}`}</span><i>·</i><span>идти ${mn(w)}</span>` : `${nm(st.n)}<i>·</i><span class="k">${mn(w)}</span>`;
     b = 'Я на остановке';
   } else if (k === 'wait') {
-    const m = l.w.t; h = big(`Жди автобус ${bus}`, l.w.live ? (m < .8 ? 'подъезжает' : mn(m)) : clock(m), `<span>в сторону</span><span class="nm">${esc(l.d.to)}</span>${l.w.live ? '' : '<span>по расписанию</span>'}`, l.w.live && m < 2 ? 'hot' : ''); b = 'Я в автобусе';
+    const m = l.w.t; ic = num(l.d.r, 'l'); hot = l.w.live && m < 2;
+    h = l.w.live ? m < .8 ? 'Автобус подъезжает' : `Автобус через ${mn(m)}` : `Автобус в ${clock(m)}`; s = `<span class="k">в сторону</span>${nm(l.d.to)}`; b = 'Я в автобусе';
   } else if (k === 'ride') {
-    const n = left(l), s = D.stops[l.d.st[l.j]], m = Math.max(0, (l.d.go[l.j] - runAt(l.d, R.at)) * jam);
-    h = n <= 1 ? big('Выходи на следующей', `<span class="nm">${esc(s.n)}</span>`, `<span>через ${mn(m)}</span>`, 'txt hot') : big('Едем, выходить через', `${n} ${plural(n, 'остановку', 'остановки', 'остановок')}`, `<span class="nm">${esc(s.n)}</span><span>в ${clock(m)}</span>`); b = 'Уже на улице';
-  } else if (k === 'end') { const m = inCity() ? dist(me.la, me.lo, R.to.la, R.to.lo) * 1.3 : 0; h = big('Осталось дойти', m ? mn(m / 80) : mn(R.o.wb), `${m ? `<span>${fmtD(m)}</span>` : ''}<span class="nm">${esc(R.to.label || R.to.n)}</span>`); b = 'Я на месте'; }
-  else h = big('Приехали', 'На месте', `<span class="nm">${esc(R.to.label || R.to.n)}</span>`, 'txt');
-  const dots = `<div class="dots">${R.ph.slice(0, -1).map((p, i) => `<i class="${i < R.i ? 'ok' : i === R.i ? 'on' : ''}">${p[0] === 'walk' || p[0] === 'end' ? ICON.walk : p[0] === 'wait' ? ICON.clock : esc(R.o.legs[p[1]].d.r.ref)}</i>`).join('')}</div>`;
-  return [dots + h, `<div class="acts">${b ? `<button class="act" data-next>${b}</button>` : ''}<button class="act${b ? '' : ' p'}" data-x>${b ? 'Закончить' : 'Готово'}</button></div>${DEMO && b ? `<div class="acts"><button class="act${R.x > 1 ? ' on' : ''}" data-fast>${R.x > 1 ? 'Обычная скорость' : 'Ускорить в 15 раз'}</button></div>` : ''}${b ? '<div class="nt">Держи приложение открытым: сигнал «пора выходить» звучит только так.</div>' : ''}`];
+    const n = left(l), m = Math.max(0, (l.d.go[l.j] - runAt(l.d, R.at)) * jam); ic = num(l.d.r, 'l'); hot = n <= 1;
+    h = hot ? 'Выходи на следующей' : `Ещё ${n} ${plural(n, 'остановка', 'остановки', 'остановок')}`; s = `${nm(D.stops[l.d.st[l.j]].n)}<i>·</i><span class="k">${clock(m)}</span>`; b = 'Уже на улице';
+  } else if (k === 'end') { h = `Идти ${mn(rideEta() - now)}`; s = `<span class="nm">${to}</span>`; b = 'Я на месте'; }
+  else { ic = `<span class="ic gold">${ICON.flag}</span>`; h = 'Ты на месте'; s = `<span class="nm">${to}</span>`; }
+  const hd = `<div class="rn${hot ? ' hot' : ''}"><button class="rm" data-tog>${ic}<span class="i"><b>${h}</b><span class="s">${s}</span></span></button><button class="rb" data-x aria-label="Закончить">${ICON.x}</button></div>`;
+  if (!b) return [hd, ''];
+  const line = (on, ic, a, n) => `<div class="rl${on ? ' on' : ''}">${ic}<span class="k">${a}</span><span class="nm">${n}</span></div>`;
+  // Ожидание и сама поездка — одна строка плана
+  const rows = R.ph.map(([p, q], i) => { if (i < R.i || p === 'done' || p === 'wait') return ''; const on = i === R.i || i === R.i + 1 && k === 'wait', g = R.o.legs[q];
+    return p === 'walk' ? line(on, ICON.walk, 'до остановки', esc(D.stops[g.d.st[g.k]].n)) : p === 'ride' ? line(on, num(g.d.r, 'm'), 'до остановки', esc(D.stops[g.d.st[g.j]].n)) : line(on, ICON.walk, 'пешком', to); }).join('');
+  return [hd, `<div class="rls">${rows}<div class="rl">${ICON.flag}<span>на месте в ${hhmm(rideEta())}</span></div></div><div class="acts"><button class="act" data-next>${b}</button></div><div class="nt">Держи приложение открытым: сигнал «пора выходить» звучит только так.</div>`];
+}
+// Кнопки над строкой. Без геопозиции шаги сами не переключаются — тогда кнопка шага тоже здесь
+function pills() {
+  const e = $('pills'), on = view.k === 'ride' && R, k = on && phase()[0];
+  const step = on && !inCity() && { walk: 'Я на остановке', wait: 'Я в автобусе', ride: 'Уже на улице', end: 'Я на месте' }[k];
+  const h = !on || k === 'done' ? '' : `<button class="glass" data-share="1">${SHARE}Поделиться</button>${step ? `<button class="glass" data-next>${step}</button>` : ''}${DEMO ? `<button class="glass nm${R.x > 1 ? ' on' : ''}" data-fast aria-label="Ускорить">×15</button>` : ''}`;
+  if (e._h !== h) { e.innerHTML = h; tr(e); e._h = h; }
+  if (DEMO) $('demo').hidden = !!on;
 }
 
 // ---------- Украинский: переводим готовые надписи, названия улиц не трогаем ----------
@@ -224,7 +259,7 @@ const UK = {
   'Ничего не нашлось. Попробуй только улицу и дом или выбери точку на карте: нажми и подержи палец.': 'Нічого не знайшлося. Спробуй лише вулицю й будинок або вибери точку на карті: натисни й потримай палець.', 'В короткой ссылке Google нет адреса. Скопируй в Google Картах сам адрес или координаты и вставь сюда.': 'У короткому посиланні Google немає адреси. Скопіюй у Google Картах саму адресу або координати й встав сюди.',
   'Сюда': 'Сюди', 'Отсюда': 'Звідси', 'Напротив': 'Навпроти', 'Сейчас не видно': 'Зараз не видно', 'Зелёное': 'Зелене', '— автобус уже едет, время по его месту. Белое — по расписанию.': '— автобус уже їде, час за його місцем. Біле — за розкладом.', 'Сейчас автобусов не видно, а расписания у этих номеров нет.': 'Зараз автобусів не видно, а розкладу в цих номерів немає.', 'ближайшая к тебе': 'найближча до тебе',
   'Поездка': 'Поїздка', 'Поехали': 'Поїхали', 'Меньше ходить': 'Менше ходити', 'Без пересадок': 'Без пересадок', 'Без пересадок сюда не доехать. Вот варианты с пересадкой:': 'Без пересадок сюди не доїхати. Ось варіанти з пересадкою:', 'Выбрать, откуда': 'Вибрати, звідки', 'Ты сейчас не в Батуми, поэтому выбери, откуда ехать.': 'Ти зараз не в Батумі, тому вибери, звідки їхати.', 'Не вижу, где ты. Разреши геопозицию или выбери, откуда ехать.': 'Не бачу, де ти. Дозволь геопозицію або вибери, звідки їхати.', 'Автобусом сюда не добраться: рядом нет остановок. Выбери точку ближе к дороге.': 'Автобусом сюди не дістатися: поруч немає зупинок. Вибери точку ближче до дороги.', 'Сегодня автобусов уже нет. Вот первые утром:': 'Сьогодні автобусів уже немає. Ось перші вранці:', 'Как ехать': 'Як їхати', 'Как идти': 'Як іти', 'Пешком до места': 'Пішки до місця', 'Дойди до остановки': 'Дійди до зупинки', 'в сторону': 'у бік', 'Выйди на': 'Вийди на', 'Пересадка: перейди на': 'Пересадка: перейди на', 'Пересадка на этой же остановке': 'Пересадка на цій самій зупинці',
-  'Поделиться': 'Поділитися', 'Отправить место': 'Надіслати місце', 'Отправить маршрут': 'Надіслати маршрут', 'Человек поедет от себя': 'Людина поїде від себе', 'Тот же путь, что у тебя': 'Той самий шлях, що в тебе', 'Маршрут на автобусе: ': 'Маршрут автобусом: ', 'Встречаемся здесь: ': 'Зустрічаємося тут: ', 'Ссылка скопирована': 'Посилання скопійовано', 'Не получилось скопировать': 'Не вдалося скопіювати',
+  'Поделиться': 'Поділитися', 'Все маршруты': 'Усі маршрути', 'Автобус': 'Автобус', 'Иду пешком': 'Іду пішки', 'буду в': 'буду о', 'Куда': 'Куди', 'до остановки': 'до зупинки', 'Автобус подъезжает': 'Автобус під’їжджає', 'Ты на месте': 'Ти на місці', 'Сохранено. Звёздочка ещё раз — изменить': 'Збережено. Зірочка ще раз — змінити', 'Добавить': 'Додати', 'Отправить место': 'Надіслати місце', 'Отправить маршрут': 'Надіслати маршрут', 'Человек поедет от себя': 'Людина поїде від себе', 'Тот же путь, что у тебя': 'Той самий шлях, що в тебе', 'Маршрут на автобусе: ': 'Маршрут автобусом: ', 'Встречаемся здесь: ': 'Зустрічаємося тут: ', 'Ссылка скопирована': 'Посилання скопійовано', 'Не получилось скопировать': 'Не вдалося скопіювати',
   'Выходи через': 'Виходь через', 'Выходи сейчас': 'Виходь зараз', 'Иди к остановке': 'Іди до зупинки', 'Жди автобус': 'Чекай автобус', 'подъезжает': 'під’їжджає', 'по расписанию': 'за розкладом', 'Я на остановке': 'Я на зупинці', 'Я в автобусе': 'Я в автобусі', 'Уже на улице': 'Вже на вулиці', 'Я на месте': 'Я на місці', 'Выходи на следующей': 'Виходь на наступній', 'Едем, выходить через': 'Їдемо, виходити через', 'Осталось дойти': 'Залишилося дійти', 'Приехали': 'Приїхали', 'На месте': 'На місці', 'Закончить': 'Завершити', 'Готово': 'Готово', 'Обычная скорость': 'Звичайна швидкість', 'Ускорить в 15 раз': 'Прискорити в 15 разів', 'Держи приложение открытым: сигнал «пора выходить» звучит только так.': 'Тримай застосунок відкритим: сигнал «час виходити» лунає лише так.',
   'Настройки': 'Налаштування', 'Мои места на главной': 'Мої місця на головній', 'Язык': 'Мова', 'Копия избранного': 'Копія обраного', 'Скопировать': 'Скопіювати', 'Восстановить': 'Відновити', 'Вставь сюда копию': 'Встав сюди копію', 'Скопировано': 'Скопійовано', 'Восстановлено': 'Відновлено', 'Это не похоже на копию': 'Це не схоже на копію', 'Сохранено': 'Збережено', 'Убрал': 'Прибрано', 'В избранном': 'В обраному', 'Убрал из избранного': 'Прибрано з обраного', 'Ты сейчас не в Батуми': 'Ти зараз не в Батумі', 'Телефон не даёт геопозицию': 'Телефон не дає геопозицію', 'Нет доступа к геопозиции. Включи её для Safari в настройках iPhone': 'Немає доступу до геопозиції. Увімкни її для Safari в налаштуваннях iPhone',
   'Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.': 'Автобуси й розклад — із сервера перевізника Батумі. Угоди з ним немає, тож він може перестати відповідати, тоді залишиться розклад. Карта й адреси — OpenStreetMap.',
@@ -232,7 +267,7 @@ const UK = {
   'город': 'місто', 'район': 'район', 'гостевой дом': 'гостьовий будинок', 'мэрия': 'мерія', 'пекарня': 'пекарня', 'полиция': 'поліція', 'детский сад': 'дитячий садок', 'одежда': 'одяг', 'ресторан': 'ресторан', 'стоматология': 'стоматологія', 'парикмахерская': 'перукарня', 'ветклиника': 'ветклініка', 'связь': 'зв’язок', 'музей': 'музей', 'почта': 'пошта', 'электроника': 'електроніка', 'достопримечательность': 'пам’ятка', 'торговый центр': 'торговий центр', 'госучреждение': 'держустанова', 'клиника': 'клініка', 'компания': 'компанія', 'апартаменты': 'апартаменти', 'салон красоты': 'салон краси', 'больница': 'лікарня', 'смотровая': 'оглядовий майданчик', 'зоотовары': 'зоотовари', 'юрист': 'юрист', 'врач': 'лікар', 'университет': 'університет', 'библиотека': 'бібліотека', 'кинотеатр': 'кінотеатр', 'аэропорт': 'аеропорт', 'жилой комплекс': 'житловий комплекс', 'рынок': 'ринок', 'стадион': 'стадіон', 'отель': 'готель', 'вокзал': 'вокзал', 'автовокзал': 'автовокзал', 'хостел': 'хостел', 'гора': 'гора'
 };
 // Надписи с числами: каждая строка ниже — кусок, который меняем внутри
-const UKR = [[/(\d) мин(?![а-я])/g, '$1 хв'], [/(\d) ч(?![а-я])/g, '$1 год'], [/остановку/g, 'зупинку'], [/остановки/g, 'зупинки'], [/остановок/g, 'зупинок'], [/остановка/g, 'зупинка'], [/едет, будет через/g, 'їде, буде через'], [/на месте в /g, 'на місці о '], [/по расписанию в /g, 'за розкладом о '], [/автобус в /g, 'автобус о '], [/выйти в /g, 'вийти о '], [/там в /g, 'там о '], [/^в (\d)/, 'о $1'], [/ждать/g, 'чекати'], [/^идти /, 'іти '], [/^потом /, 'потім '], [/^ещё /, 'ще '], [/пешком/g, 'пішки'], [/автобусов сейчас нет/g, 'автобусів зараз немає'], [/(автобус\S*) сейчас/g, '$1 зараз'], [/автобуса/g, 'автобуси'], [/автобусов/g, 'автобусів'], [/нет связи с автобусами/g, 'немає зв’язку з автобусами'], [/с (\d\d:\d\d) до /g, 'з $1 до '], [/^Следующая: /, 'Наступна: '], [/^Сегодня автобусів больше нет\. Первый утром: /, 'Сьогодні автобусів більше немає. Перший уранці: '], [/(№\S+) в (\d)/g, '$1 о $2'], [/^Маршрут /, 'Маршрут '], [/^Данные от /, 'Дані від '], [/версия/g, 'версія'], [/ \(пробная\)/, ' (пробна)'], [/примерно, рядом дом/g, 'приблизно, поруч будинок'], [/^Ты здесь: /, 'Ти тут: ']];
+const UKR = [[/(\d) мин(?![а-я])/g, '$1 хв'], [/(\d) ч(?![а-я])/g, '$1 год'], [/остановку/g, 'зупинку'], [/остановки/g, 'зупинки'], [/остановок/g, 'зупинок'], [/остановка/g, 'зупинка'], [/едет, будет через/g, 'їде, буде через'], [/на месте в /g, 'на місці о '], [/по расписанию в /g, 'за розкладом о '], [/автобус в /g, 'автобус о '], [/выйти в /g, 'вийти о '], [/там в /g, 'там о '], [/^в (\d)/, 'о $1'], [/ждать/g, 'чекати'], [/^идти /, 'іти '], [/^потом /, 'потім '], [/^ещё /, 'ще '], [/^Ещё /, 'Ще '], [/^Выходи через /, 'Виходь через '], [/^Идти /, 'Іти '], [/^Автобус в /, 'Автобус о '], [/пешком/g, 'пішки'], [/автобусов сейчас нет/g, 'автобусів зараз немає'], [/(автобус\S*) сейчас/g, '$1 зараз'], [/автобуса/g, 'автобуси'], [/автобусов/g, 'автобусів'], [/нет связи с автобусами/g, 'немає зв’язку з автобусами'], [/с (\d\d:\d\d) до /g, 'з $1 до '], [/^Следующая: /, 'Наступна: '], [/^Сегодня автобусів больше нет\. Первый утром: /, 'Сьогодні автобусів більше немає. Перший уранці: '], [/(№\S+) в (\d)/g, '$1 о $2'], [/^Маршрут /, 'Маршрут '], [/^Данные от /, 'Дані від '], [/версия/g, 'версія'], [/ \(пробная\)/, ' (пробна)'], [/примерно, рядом дом/g, 'приблизно, поруч будинок'], [/^Ты здесь: /, 'Ти тут: ']];
 const L = t => S.lang !== 'uk' || !t ? t : UK[t] || t;
 function trText(t) {
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), s = m[2]; if (!s || !/[а-яё]/i.test(s)) return t;

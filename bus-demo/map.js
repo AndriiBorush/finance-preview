@@ -143,7 +143,7 @@ function loop(t) { if (!document.hidden && t - lastPaint > 90) { lastPaint = t; 
 
 // ---------- Вид карты ----------
 let padBottom = () => 0;
-const pad = () => ({ top: 90, left: 44, right: 44, bottom: padBottom() + 40 });
+const pad = () => ({ top: 90, left: 44, right: 44, bottom: padBottom() + (view.k === 'ride' ? 74 : 40) });
 function fit(pts, max = 16) { let b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend([p[1], p[0]])); map.fitBounds(b, { padding: pad(), maxZoom: max, duration: 700 }); }
 function show(la, lo, z) {
   const p = map.project([lo, la]), H = map.getContainer().clientHeight, W0 = map.getContainer().clientWidth;
