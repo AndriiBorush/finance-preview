@@ -28,13 +28,14 @@ function best(p) {
   quick[k] = { t, la: f.la, lo: f.lo, r: { at, o: ps.find(o => o.legs.length && !o.morning) || ps[0], base: ps.base } };
   return quick[k].r;
 }
+// Вторая строка карточки: номер и через сколько он будет
 function bestCell(p) {
-  const b = best(p); if (!b) return '';
-  if (b.at) return '<div class="tm"><small>ты здесь</small></div>';
-  const o = b.o; if (!o) return '';
-  if (!o.legs.length) return `<div class="tm"><b>${mn(o.wa)}</b><small>пешком</small></div>`;
+  const b = best(p); if (!b) return `<span class="nm">${esc(p.n)}</span>`;
+  if (b.at) return '<span>ты здесь</span>';
+  const o = b.o; if (!o) return `<span class="nm">${esc(p.n)}</span>`;
+  if (!o.legs.length) return `<b>${mn(o.wa)}</b><span>пешком</span>`;
   const l = o.legs[0], m = l.w.t - (nowMin() - b.base);
-  return `<span class="qn">${o.legs.slice(0, 2).map(x => num(x.d.r, 'm')).join('')}</span><div class="tm">${l.w.live ? `<b class="g">${m < .8 ? 'сейчас' : mn(m)}</b>` : `<b>${hhmm(b.base + l.w.t)}</b>`}<small>там в ${hhmm(b.base + o.t)}</small></div>`;
+  return num(l.d.r, 'm') + (l.w.live ? `<b class="g">${m < .8 ? 'сейчас' : mn(m)}</b>` : `<b>${hhmm(b.base + l.w.t)}</b>`);
 }
 const shownPlaces = () => S.places.filter(p => p.label === 'Дом' || p.label === 'Работа' ? tileOn(p.label) : !p.off);
 // Место, куда ездили трижды, но ещё не сохранили, — предлагаем сами
@@ -48,17 +49,17 @@ function seen(p) {
   if (x.d !== day) { x.c++; x.d = day; }
   S.seen = S.seen.sort((a, b) => b.c - a.c).slice(0, 30); save();
 }
+// Главная парит над картой: ряд карточек листается в сторону, под ним поиск
 function homeV() {
-  const rows = shownPlaces().map(p => `<button class="it" data-go="${S.places.indexOf(p)}"><span class="ic gold">${iconOf(p)}</span><span class="i"><b>${esc(p.label || p.n)}</b>${p.label ? `<span class="s nm">${esc(p.n)}</span>` : ''}</span>${bestCell(p)}</button>`);
-  if (tileOn('Работа') && !place('Работа')) rows.unshift(`<button class="it" data-set="Работа"><span class="ic">${kindIcon('Работа')}</span><span class="i"><b>Работа</b><span class="s">Указать адрес</span></span></button>`);
-  if (tileOn('Дом') && !place('Дом')) rows.unshift(`<button class="it" data-set="Дом"><span class="ic">${kindIcon('Дом')}</span><span class="i"><b>Дом</b><span class="s">Указать адрес</span></span></button>`);
+  const card = (data, ic, name, line, c = 'gold') => `<button class="pc" ${data}><span class="ic ${c}">${ic}</span><span class="i"><strong>${name}</strong><span class="l">${line}</span></span></button>`;
+  const rows = shownPlaces().map(p => card(`data-go="${S.places.indexOf(p)}"`, iconOf(p), esc(p.label || p.n), bestCell(p)));
+  ['Работа', 'Дом'].forEach(l => { if (tileOn(l) && !place(l)) rows.unshift(card(`data-set="${l}"`, kindIcon(l), l, '<span>Указать адрес</span>', '')); });
   S.fav.map(k => D.byKey[k]).filter(Boolean).forEach(s => {
-    const a = board(s).out[0];
-    rows.push(`<button class="it" data-stop="${s.i}"><span class="ic blue">${ICON.bus}</span><span class="i"><b>${esc(s.n)}</b><span class="s">остановка</span></span>${a ? `<span class="qn">${num(a.d.r, 'm')}</span><div class="tm">${a.list[0].live ? `<b class="g">${a.list[0].m < .8 ? 'сейчас' : mn(a.list[0].m)}</b>` : `<b>${clock(a.list[0].m)}</b>`}</div>` : ''}</button>`);
+    const a = board(s).out[0], x = a && a.list[0];
+    rows.push(card(`data-stop="${s.i}"`, ICON.bus, esc(s.n), a ? num(a.d.r, 'm') + (x.live ? `<b class="g">${x.m < .8 ? 'сейчас' : mn(x.m)}</b>` : `<b>${clock(x.m)}</b>`) : '<span>остановка</span>', 'blue'));
   });
   const of = often();
-  return [`<div class="find"><button class="pill" data-find>${ICON.search}<span>Куда едем?</span></button><button class="rb" data-routes aria-label="Все маршруты">${ICON.bus}</button><button class="rb" data-settings aria-label="Настройки">${ICON.gear}</button></div>`,
-  `${rows.length ? `<div class="brd pls">${rows.join('')}</div>` : ''}${of ? `<div class="brd oft"><div class="i"><small>Часто ездишь сюда</small><b>${esc(of.n)}</b></div><button class="chip on" data-often>Сохранить</button><button class="rb" data-nooften aria-label="Не предлагать">${ICON.x}</button></div>` : ''}`];
+  return [`${of ? `<div class="oft"><div class="i"><small>Часто ездишь сюда</small><b>${esc(of.n)}</b></div><button class="chip on" data-often>Сохранить</button><button class="rb" data-nooften aria-label="Не предлагать">${ICON.x}</button></div>` : ''}${rows.length ? `<div class="hs">${rows.join('')}</div>` : ''}<div class="find"><button class="pill" data-find>${ICON.search}<span>Куда едем?</span></button><button class="rb" data-routes aria-label="Все маршруты">${ICON.bus}</button><button class="rb" data-settings aria-label="Настройки">${ICON.gear}</button></div>`, ''];
 }
 function routesV() {
   const run = new Set(buses.filter(b => !b.park).map(b => b.r)), now = nowMin();

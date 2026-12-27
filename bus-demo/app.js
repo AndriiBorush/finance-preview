@@ -1,6 +1,6 @@
 // Экран приложения: панель, поиск, табло, маршрут, поездка
 // Версия — называть Андрею перед каждой публикацией
-const VERSION = '3.5';
+const VERSION = '3.6';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
 // Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
@@ -163,10 +163,12 @@ const V = { home: homeV, stop: stopV, route: routeV, trip: tripV, set: setV, rou
 // ---------- Панель ----------
 const H = () => window.innerHeight;
 function sizes() {
-  const g = 20 + $('hd').offsetHeight, b = $('body'), full = H() - 70, sab = parseFloat(getComputedStyle(b).paddingBottom) || 20;
+  const g = $('grab').offsetHeight + $('hd').offsetHeight, b = $('body'), full = H() - 70, sab = parseFloat(getComputedStyle(b).paddingBottom) || 20;
   const all = g + [...b.children].reduce((s, e) => s + e.offsetHeight + (parseFloat(getComputedStyle(e).marginBottom) || 0) + (parseFloat(getComputedStyle(e).marginTop) || 0), 0) + sab;
   const mid = Math.min(all, Math.round(H() * (view.k === 'trip' ? .58 : view.k === 'home' ? .55 : .5)));
-  return { min: g + (view.k === 'ride' ? Math.max(16, sab - 14) : view.k === 'home' ? sab : sab - 6), mid, full: Math.max(mid, Math.min(all, full)) };
+  // Главная — без панели, высота одна
+  if (view.k === 'home') return { min: g + sab, mid: g + sab, full: g + sab };
+  return { min: g + (view.k === 'ride' ? Math.max(16, sab - 14) : sab - 6), mid, full: Math.max(mid, Math.min(all, full)) };
 }
 function setDet(d) { det = d; $('body').style.opacity = view.k === 'ride' && d === 'min' ? 0 : ''; const h = sizes()[d]; $('sheet').style.height = h + 'px'; $('side').style.bottom = Math.min(h, H() * .62) + 14 + 'px'; $('pills').style.bottom = $('side').style.bottom; }
 padBottom = () => sizes()[det === 'full' ? 'mid' : det];
@@ -276,7 +278,7 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.5-0202').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.6-0230').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
@@ -473,7 +475,7 @@ sh.addEventListener('touchmove', e => {
     drag.ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     const up = dy < 0;
     // Список прокручивается сам; панель тянем за шапку, вниз от верха списка и вверх, пока она не раскрыта
-    if (drag.ax === 'x' && (drag.hs || drag.inp || view.k === 'home' || view.k === 'ride') || drag.ax === 'y' && !drag.hd && (up ? drag.h >= drag.z.full - 2 : !drag.top)) { drag.off = 1; return; }
+    if (view.k === 'home' || drag.ax === 'x' && (drag.hs || drag.inp || view.k === 'ride') || drag.ax === 'y' && !drag.hd && (up ? drag.h >= drag.z.full - 2 : !drag.top)) { drag.off = 1; return; }
     moved = true; sh.classList.add('drag'); $('body').style.opacity = '';
   }
   e.preventDefault(); drag.dx = dx; drag.dy = dy;
@@ -509,7 +511,7 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.5-0202').then(r => r.json()).then(d => {
+fetch('data.json?v=3.6-0230').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
   if (DEMO) { sim = 1; $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
