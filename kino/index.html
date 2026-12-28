@@ -321,36 +321,94 @@ nav .cap{flex:1;min-width:0;display:flex;padding:5px}
 nav .solo{flex:none;width:62px;height:62px}
 nav .solo svg{width:26px;height:26px}
 nav .solo.on{background:rgba(58,62,76,.86)}
-/* Строка поиска — на одной высоте с шестерёнкой */
+/* ---------- v86: вид поиска ---------- */
+/* Экран подсвечен постером верхней карточки или первого найденного */
+body[data-tab=search]{background:none}
+#amb{position:fixed;inset:0;z-index:-1;overflow:hidden;opacity:0;transition:opacity .5s;pointer-events:none}
+body[data-tab=search] #amb{opacity:1}
+#amb i{position:absolute;inset:-70px;background-size:cover;background-position:center 30%;filter:blur(48px) saturate(1.5) brightness(.62);opacity:0;transition:opacity .7s}
+#amb i.on{opacity:1}
+#amb::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,9,13,.5),rgba(8,9,13,.22) 38%,rgba(8,9,13,.8))}
+/* В результатах фон темнее, а под строкой поиска — мягкая тень, чтобы постеры не спорили с часами и полем */
+body[data-tab=search]:not(:has(.deck)) #amb::after{background:linear-gradient(rgba(8,9,13,.66),rgba(8,9,13,.6) 40%,rgba(8,9,13,.86))}
+body[data-tab=search]:not(:has(.deck)) .sbox::before{content:'';position:absolute;z-index:-1;left:-16px;right:-72px;top:calc(-22px - env(safe-area-inset-top));height:calc(env(safe-area-inset-top) + 92px);background:linear-gradient(rgba(8,9,13,.92) 62%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}
+body[data-tab=search].scr .sbox::before{opacity:1!important}
+body[data-tab=search] header{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+body[data-tab=search] #gear{pointer-events:auto}
+/* Стекло: поле поиска, шестерёнка, переключатель, кнопки */
+body[data-tab=search] #gear,body[data-tab=search] .search,.dtop .seg,.dacts button{background:rgba(120,126,146,.2);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 6px 20px rgba(0,0,0,.18)}
+body[data-tab=search] #gear{border-radius:50%}
 body[data-tab=search] main{padding-top:calc(env(safe-area-inset-top) + 22px)}
-body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 22px);z-index:6;margin:0 56px 14px 0}
-.sbox .search{height:44px;border:0;background:#171a22;border-radius:14px}
-.deck{display:flex;flex-direction:column;gap:12px;height:calc(100vh - env(safe-area-inset-top) - 80px - max(14px,calc(env(safe-area-inset-bottom) - 8px)) - 76px);height:calc(100dvh - env(safe-area-inset-top) - 80px - max(14px,calc(env(safe-area-inset-bottom) - 8px)) - 76px);min-height:380px}
-.dtop{display:flex;gap:10px;flex:none}
-.dtop .seg{flex:1;margin:0}
-.dback{flex:none;width:44px;height:44px;border-radius:14px;background:#171a22;display:grid;place-items:center}
-.dback svg{width:21px;height:21px}
-.dback:disabled{opacity:.3}
-.dcards{position:relative;flex:1;min-height:0}
-.dcard{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 18px 44px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform;transition:transform .24s ease-out,opacity .24s}
-.dcard.next{transform:scale(.95) translateY(10px);opacity:.55;pointer-events:none}
-.dcard.fly{pointer-events:none;z-index:4}
-.dcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.dcard .ph{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted);font-size:20px}
-.dinfo{position:absolute;left:0;right:0;bottom:0;padding:90px 18px 18px;background:linear-gradient(transparent,rgba(5,6,9,.82) 42%,rgba(5,6,9,.96));pointer-events:none}
-.dinfo h2{margin:0;font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.5px}
-.dinfo p{margin:5px 0 0;font-size:15px;line-height:1.35;color:#c9cdd6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.dinfo .why{color:var(--gold)}
-.stamp{position:absolute;z-index:2;padding:9px 16px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;pointer-events:none;color:#0b0d12}
-.stamp.want{left:18px;top:20px;background:var(--gold)}
-.stamp.skip{right:18px;top:20px;background:#c3c8d3}
-.stamp.watched{left:50%;top:38%;transform:translateX(-50%);background:var(--green)}
-.dacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none}
-.dacts button{height:54px;border-radius:18px;background:var(--key);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.dacts svg{width:20px;height:20px}
-.dacts [data-dk=skip]{color:#c3c8d3}.dacts [data-dk=watched]{color:var(--green)}.dacts [data-dk=want]{color:var(--gold)}
-.dacts button:active{transform:scale(.97)}
-@media(prefers-reduced-motion:reduce){.dcard{transition:none}}
+body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 22px);z-index:4;margin:0 56px 14px 0}
+.sbox .search{height:44px;border:0;border-radius:22px;padding-left:44px;font-size:17px}
+.sbox .search::placeholder{color:rgba(243,244,247,.55)}
+.sbox .search:focus{box-shadow:inset 0 0 0 1.5px rgba(224,187,140,.65)}
+.sbox .mag{position:absolute;left:15px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:rgba(243,244,247,.6);pointer-events:none;z-index:1}
+.clr span{background:rgba(255,255,255,.2)}
+.deck{--bot:max(14px,calc(env(safe-area-inset-bottom) - 8px));display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - 80px - var(--bot) - 78px);height:calc(100dvh - env(safe-area-inset-top) - 80px - var(--bot) - 78px);min-height:380px}
+.dtop{flex:none;margin-bottom:14px}
+.dtop .seg{margin:0;height:40px;padding:3px;border-radius:20px}
+.dtop .seg button{height:34px;border-radius:17px;color:rgba(243,244,247,.7);font-weight:500}
+.dtop .seg button.on{background:rgba(255,255,255,.2);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+/* Стопка: следующие карточки выглядывают снизу и подрастают, пока верхнюю тянут */
+.dcards{--p:0;position:relative;flex:1;min-height:0;margin-bottom:34px}
+.dcard{position:absolute;inset:0;z-index:3;border-radius:28px;overflow:hidden;background:#15171f;box-shadow:0 22px 50px rgba(0,0,0,.42);transform-origin:50% 100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform;transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .28s}
+.dcard.n1{z-index:2;transform:translateY(calc(10px - 10px*var(--p))) scale(calc(.93 + .07*var(--p)))}
+.dcard.n2{z-index:1;transform:translateY(calc(20px - 10px*var(--p))) scale(calc(.86 + .07*var(--p)))}
+.dcard.n1,.dcard.n2{pointer-events:none}
+.dcard::before{content:'';position:absolute;inset:0;z-index:1;background:#000;opacity:0;transition:opacity .28s;pointer-events:none}
+.dcard.n1::before{opacity:calc(.35 - .35*var(--p))}
+.dcard.n2::before{opacity:.6}
+.dcard::after{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);pointer-events:none}
+.dcard.n1::after,.dcard.n2::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.dcard.fly{pointer-events:none;z-index:6}
+.dcard img.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;pointer-events:none}
+.dcard .ph{position:absolute;inset:0;display:grid;place-items:center;padding:30px 30px 34%;text-align:center;color:var(--muted);font-size:20px;font-weight:600}
+.dinfo{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:110px 20px 22px;background:linear-gradient(transparent,rgba(6,7,11,.5) 34%,rgba(6,7,11,.88) 68%,rgba(6,7,11,.94));pointer-events:none}
+.dinfo h2{margin:0;font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.8px;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dinfo p{margin:7px 0 0;font-size:15px;line-height:1.35;color:rgba(243,244,247,.78)}
+.dinfo .why{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:12px;padding:5px 13px 5px 5px;border-radius:13px;background:rgba(255,255,255,.13);font-size:14px;color:#fff}
+.why img{flex:none;width:24px;height:34px;border-radius:7px;object-fit:cover}
+.why span{padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Куда улетит карточка: оттенок и круглый знак по центру */
+.stamp{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-bottom:12%;opacity:0;font-size:22px;font-weight:700;letter-spacing:-.3px;color:#fff;pointer-events:none}
+.stamp i{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;color:#0b0d12;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.stamp svg{width:44px;height:44px}
+.stamp.want{background:rgba(120,82,34,.55)}.stamp.want i{background:var(--gold)}
+.stamp.watched{background:rgba(18,92,60,.55)}.stamp.watched i{background:var(--green)}
+.stamp.skip{background:rgba(20,22,30,.62)}.stamp.skip i{background:#e7eaf1}
+.dacts{display:flex;align-items:center;justify-content:center;gap:16px;flex:none;height:62px;transition:opacity .2s}
+.dacts button{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transition:transform .16s ease,background-color .16s,color .16s,opacity .2s}
+.dacts svg{width:27px;height:27px}
+.dacts .sm{width:44px;height:44px;color:rgba(243,244,247,.8)}
+.dacts .sm svg{width:20px;height:20px}
+.dacts button:disabled{opacity:.35}
+.dacts [data-dk=skip]{color:#fff}.dacts [data-dk=watched]{color:var(--green)}.dacts [data-dk=want]{color:var(--gold)}
+.dacts button:active{transform:scale(.9)}
+.dacts .hot{transform:scale(1.14)}
+.dacts [data-dk].hot{color:#0b0d12;background:#e7eaf1}.dacts [data-dk=watched].hot{background:var(--green)}.dacts [data-dk=want].hot{background:var(--gold)}
+.dcards .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;border-radius:28px;background:rgba(120,126,146,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:rgba(243,244,247,.78);font-size:17px}
+.dcards .empty .wide{width:auto;padding:0 22px;border:0;border-radius:23px;margin:0;background:rgba(255,255,255,.16);color:#fff}
+/* Пока грузится — мягкий перелив на месте карточек */
+.sk{position:relative;overflow:hidden;background:rgba(120,126,146,.16)}
+.sk::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.1) 50%,transparent 70%);animation:sk 1.3s infinite}
+@keyframes sk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.dcards .sk{position:absolute;inset:0;border-radius:28px}
+.skrow{display:flex;gap:12px;overflow:hidden;margin-top:26px}
+.skrow .sk{flex:none;width:124px;height:186px;border-radius:14px}
+.besth{height:176px;border-radius:24px}
+/* Лучшее совпадение — крупно, остальное лентами ниже */
+.best{display:flex;gap:16px;width:100%;padding:12px;margin:0 0 26px;border-radius:24px;text-align:left;background:rgba(120,126,146,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 14px 34px rgba(0,0,0,.25)}
+.best .poster{flex:none;width:102px;height:153px;aspect-ratio:auto;border-radius:15px}
+.best .bi{flex:1;min-width:0;align-self:center}
+.best b{display:block;font-size:22px;line-height:1.14;font-weight:700;letter-spacing:-.5px;overflow-wrap:anywhere}
+.best small{display:block;margin-top:5px;font-size:14px;color:rgba(243,244,247,.72)}
+.best small.st{color:var(--gold);font-weight:600}
+.best p{margin:8px 0 0;font-size:14px;line-height:1.4;color:rgba(243,244,247,.72);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body[data-tab=search] .shelf h3{font-size:21px}
+body[data-tab=search] .tile .s{color:rgba(243,244,247,.6)}
+@media(max-height:700px){.dinfo h2{font-size:24px}.dcards{margin-bottom:28px}.dacts{height:54px}.dacts button{width:54px;height:54px}}
+@media(prefers-reduced-motion:reduce){.dcard,#amb i,.dacts button{transition:none}.sk::after{animation:none}}
 #toast{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 /* Карточка: мягкий свет от постера */
 .layer{overflow-x:hidden}
@@ -400,6 +458,7 @@ body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 
 <header><h1 id="title"></h1>
 <button class="iconbtn" id="gear" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
+<div id="amb" aria-hidden="true"><i></i><i></i></div>
 <main id="main"></main>
 <nav>
 <div class="cap">
@@ -495,7 +554,7 @@ const year = d => (d || '').slice(0, 4);
 const poster = (p, size = 'w342') => !p ? '' : p.startsWith('http') ? p : IMG + size + p;
 
 // ---------- Примерные данные ----------
-const DEMO=[{"type": "movie", "title": "Дюна: Часть вторая", "year": "2024", "poster": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg", "ended": true}, {"type": "movie", "title": "Оппенгеймер", "year": "2023", "poster": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg", "ended": true}, {"type": "movie", "title": "Интерстеллар", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg", "ended": true}, {"type": "movie", "title": "Бойцовский клуб", "year": "1999", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg", "ended": true}, {"type": "movie", "title": "Бегущий по лезвию 2049", "year": "2017", "poster": "https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png", "ended": true}, {"type": "movie", "title": "Начало", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg", "ended": true}, {"type": "movie", "title": "Джокер", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/e/e1/Joker_%282019_film%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Паразиты", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png", "ended": true}, {"type": "movie", "title": "Криминальное чтиво", "year": "1994", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Прибытие", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg", "ended": true}, {"type": "tv", "title": "Тьма", "year": "2017", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/504/1262352.jpg", "ended": true}, {"type": "tv", "title": "Разделение", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg", "ended": false}, {"type": "tv", "title": "Острые козырьки", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg", "ended": false}, {"type": "tv", "title": "Викинги", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/286/715906.jpg", "ended": true}, {"type": "tv", "title": "Основание", "year": "2021", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/573/1433544.jpg", "ended": false}, {"type": "tv", "title": "Медведь", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg", "ended": true}, {"type": "tv", "title": "Сёгун", "year": "2024", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/506/1265637.jpg", "ended": false}, {"type": "tv", "title": "Во все тяжкие", "year": "2008", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg", "ended": true}, {"type": "tv", "title": "Чернобыль", "year": "2019", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/193/482599.jpg", "ended": true}, {"type": "movie", "title": "Марсианин", "year": "2015", "poster": "https://upload.wikimedia.org/wikipedia/en/c/cd/The_Martian_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Остров проклятых", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/7/76/Shutterislandposter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Престиж", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гладиатор", "year": "2000", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Джентльмены", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/0/06/The_Gentlemen_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Отступники", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гравитация", "year": "2013", "poster": "https://upload.wikimedia.org/wikipedia/en/f/f6/Gravity_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Драйв", "year": "2011", "poster": "https://upload.wikimedia.org/wikipedia/en/1/13/Drive2011Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Семь", "year": "1995", "poster": "https://upload.wikimedia.org/wikipedia/en/6/68/Seven_%28movie%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Фарго", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2d/Fargoseason1promo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Корона", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/6/6c/The_Crown_season_1.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Наследники", "year": "2018", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3f/Succession_season_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}].map((x,i)=>({...x,id:990000101+i}));
+const DEMO=[{"type": "movie", "title": "Дюна: Часть вторая", "year": "2024", "poster": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg", "ended": true}, {"type": "movie", "title": "Оппенгеймер", "year": "2023", "poster": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg", "ended": true}, {"type": "movie", "title": "Интерстеллар", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg", "ended": true}, {"type": "movie", "title": "Бойцовский клуб", "year": "1999", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg", "ended": true}, {"type": "movie", "title": "Бегущий по лезвию 2049", "year": "2017", "poster": "https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png", "ended": true}, {"type": "movie", "title": "Начало", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg", "ended": true}, {"type": "movie", "title": "Джокер", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/e/e1/Joker_%282019_film%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Криминальное чтиво", "year": "1994", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Прибытие", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg", "ended": true}, {"type": "tv", "title": "Тьма", "year": "2017", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/504/1262352.jpg", "ended": true}, {"type": "tv", "title": "Разделение", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg", "ended": false}, {"type": "tv", "title": "Острые козырьки", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg", "ended": false}, {"type": "tv", "title": "Викинги", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/286/715906.jpg", "ended": true}, {"type": "tv", "title": "Основание", "year": "2021", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/573/1433544.jpg", "ended": false}, {"type": "tv", "title": "Медведь", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg", "ended": true}, {"type": "tv", "title": "Сёгун", "year": "2024", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/506/1265637.jpg", "ended": false}, {"type": "tv", "title": "Во все тяжкие", "year": "2008", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg", "ended": true}, {"type": "tv", "title": "Чернобыль", "year": "2019", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/193/482599.jpg", "ended": true}, {"type": "movie", "title": "Марсианин", "year": "2015", "poster": "https://upload.wikimedia.org/wikipedia/en/c/cd/The_Martian_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Остров проклятых", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/7/76/Shutterislandposter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Престиж", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гладиатор", "year": "2000", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Джентльмены", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/0/06/The_Gentlemen_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Отступники", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гравитация", "year": "2013", "poster": "https://upload.wikimedia.org/wikipedia/en/f/f6/Gravity_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Драйв", "year": "2011", "poster": "https://upload.wikimedia.org/wikipedia/en/1/13/Drive2011Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Семь", "year": "1995", "poster": "https://upload.wikimedia.org/wikipedia/en/6/68/Seven_%28movie%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Фарго", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2d/Fargoseason1promo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Корона", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/6/6c/The_Crown_season_1.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Наследники", "year": "2018", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3f/Succession_season_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Паразиты", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png", "ended": true}].map((x,i)=>({...x,id:990000101+i}));
 const demoShort=x=>({id:x.id,media_type:x.type,title:x.title,name:x.title,release_date:x.year+'-03-01',first_air_date:x.year+'-03-01',poster_path:x.poster,overview:'Здесь будет описание фильма. В предпросмотре текст примерный.',genre_ids:[18],original_language:'en',popularity:50,vote_count:900,vote_average:8});
 const demoCast=['Актёр Первый','Актриса Вторая','Актёр Третий','Актриса Четвёртая','Актёр Пятый'].map((n,i)=>({id:9000+i,name:n,character:'Роль '+(i+1),profile_path:null,order:i}));
 async function demoApi(path,params){
@@ -828,7 +887,7 @@ function render() {
   } else if (tab === 'lists') {
     renderShelves();
   } else {
-    m.innerHTML = `<div class="sbox"><input class="search" id="q" type="search" placeholder="Фильм или сериал" value="${esc(query)}" autocomplete="off"><button class="clr${query ? ' on' : ''}" id="clr" aria-label="Стереть"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button></div><div id="res"></div>`;
+    m.innerHTML = `<div class="sbox"><svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.6 4.6"/></svg><input class="search" id="q" type="search" placeholder="Фильм или сериал" value="${esc(query)}" autocomplete="off"><button class="clr${query ? ' on' : ''}" id="clr" aria-label="Стереть"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button></div><div id="res"></div>`;
     $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').classList.toggle('on', !!query); clearTimeout(searchTimer); if (!query.trim()) return doSearch(); if (deckOn()) { results = null; renderResults(); } searchTimer = setTimeout(doSearch, 350); });
     // Крестик стирает текст; клавиатура остаётся открытой для нового запроса
     $('#clr').addEventListener('pointerdown', e => e.preventDefault());
@@ -881,7 +940,7 @@ function renderResults() {
   if (!query.trim()) return renderDeck();
   if (!db.key) { el.innerHTML = needKey(); return; }
   if (!navigator.onLine) { el.innerHTML = `<div class="empty">Нет интернета. Поиск заработает, когда появится связь. Твои списки доступны и без него.</div>`; return; }
-  if (results === null) { el.innerHTML = `<div class="empty">Загрузка…</div>`; return; }
+  if (results === null) { el.innerHTML = `<div class="sk besth"></div><div class="skrow">${'<div class="sk"></div>'.repeat(3)}</div>`; return; }
   if (results.error) { el.innerHTML = `<div class="empty">${results.error}</div>`; return; }
   // Нашлось по названию, но скрыто настройками — показываем отдельно, а не молчим
   const hid = query.trim() ? results.list.filter(x => !visible([x]).length && near(query, x) >= 0.6).slice(0, 12) : [];
@@ -892,8 +951,23 @@ function renderResults() {
     // Каждая группа — одна лента: первые видно сразу, остальное листается вправо
     const row = (t, l) => `<div class="shelf"><h3>${t}<span class="cnt">${l.length}</span></h3><div class="scroller">${l.map(tile).join('')}</div></div>`;
     return (mv.length ? row('Фильмы', mv) : '') + (tv.length ? row('Сериалы', tv) : ''); };
-  el.innerHTML = groups(results.list) + hidHtml
+  const main = visible(results.list), best = main[0]; if (best) ambient(best);
+  el.innerHTML = (best ? bestCard(best) : '') + groups(main.slice(1)) + hidHtml
     + (visible(results.maybe).length ? `${results.list.length ? '<hr class="split">' : ''}<p class="count" style="margin-top:${results.list.length ? 20 : 0}px">${results.list.length ? 'Возможно, ты искал' : 'Точного совпадения нет. Возможно, ты искал:'}</p>${groups(results.maybe)}` : '');
+}
+// Лучшее совпадение: крупная карточка с описанием
+function bestCard(x) {
+  const id = uid(x.type, x.id), own = db.items[id], p = poster(x.poster), g = genresOf(x); pool[id] = pool[id] || x;
+  return `<button class="best" data-open="${id}"><div class="poster">${esc(x.title)}${p ? `<img src="${p}" alt="" onerror="this.remove()">` : ''}</div><div class="bi"><b>${esc(x.title)}</b><small>${[x.type === 'tv' ? 'Сериал' : 'Фильм', x.year, g].filter(Boolean).map(esc).join(' · ')}</small>${own ? `<small class="st">${statusName(own.status)}</small>` : ''}${x.overview ? `<p>${esc(x.overview)}</p>` : ''}</div></button>`;
+}
+// Свет от постера на весь экран поиска: два слоя сменяют друг друга
+addEventListener('scroll', () => document.body.classList.toggle('scr', scrollY > 6), { passive: true });
+let ambSrc = '';
+function ambient(x) {
+  const src = x ? poster(x.poster, 'w92') : ''; if (src === ambSrc) return; ambSrc = src;
+  const [a, b] = document.querySelectorAll('#amb i'), on = a.classList.contains('on') ? a : b, off = on === a ? b : a;
+  if (!src) { on.classList.remove('on'); return; }
+  const im = new Image(); im.onload = () => { if (ambSrc !== src) return; off.style.backgroundImage = `url("${src.replace(/["\\]/g, '')}")`; off.classList.add('on'); on.classList.remove('on'); }; im.src = src;
 }
 const votes = {}; // сколько оценок у найденного: известное — выше
 const pick = d => (d.results || []).filter(x => x.media_type === 'movie' || x.media_type === 'tv').map(x => { const it = fromApi(x); it.orig = x.original_title || x.original_name || ''; votes[uid(it.type, it.id)] = x.vote_count || 0; return it; });
@@ -1105,46 +1179,54 @@ async function dkFill(t) {
       got.forEach((g, n) => g.status === 'fulfilled' && (g.value.results || []).forEach((x, pos) => {
         const it = fromApi(x, t);
         if (have.has(it.id) || !dkFree(it) || !it.date || it.date > today() || (x.vote_count || 0) < 150) return;
-        const o = score[it.id] || (score[it.id] = { it, s: 0, v: x.vote_average || 0, best: 0, why: '' }), w = 1 - pos / 40;
-        o.s += w; if (part[n][0] && w > o.best) { o.best = w; o.why = part[n][0].title; }
+        const o = score[it.id] || (score[it.id] = { it, s: 0, v: x.vote_average || 0, best: 0, why: '', whyP: '' }), w = 1 - pos / 40;
+        o.s += w; if (part[n][0] && w > o.best) { o.best = w; o.why = part[n][0].title; o.whyP = part[n][0].poster || ''; }
       }));
     }
     const fit = o => o.it.g.length ? o.it.g.reduce((a, g) => a + (prof[g] || 0), 0) / o.it.g.length : 0;
     const rank = o => o.s * (0.4 + o.v / 10) * (0.25 + fit(o) * 1.5);
-    const add = Object.values(score).sort((a, b) => rank(b) - rank(a)).map(o => ({ ...o.it, why: o.why }));
+    const add = Object.values(score).sort((a, b) => rank(b) - rank(a)).map(o => ({ ...o.it, why: o.why, whyP: o.whyP }));
     d.l = dkList(t).concat(add); d.end = !add.length && d.i >= d.seeds.length;
     // Колода остаётся на телефоне: при следующем открытии карточки видно сразу
     db.disc = db.disc || {}; (db.disc.dk = db.disc.dk || {})[t] = d.l.slice(0, 60); save('disc');
   } catch (e) { d.err = errText(e); }
   d.busy = false;
   // Верхнюю карточку под пальцем не трогаем: дорисовываем, только если колода была пустой или без следующей
-  if (deckOn() && seg.search === t && document.querySelectorAll('.dcards .dcard:not(.fly)').length < 2) drawCards();
+  if (deckOn() && seg.search === t && document.querySelectorAll('.dcards .dcard:not(.fly)').length < 3) drawCards();
 }
-const dkCard = (x, cls) => { const p = poster(x.poster, 'w500'), g = (x.g || []).map(n => DKN[n]).filter(Boolean).slice(0, 2).join(', ');
-  return `<div class="dcard ${cls}" data-dkid="${uid(x.type, x.id)}"><div class="ph">${esc(x.title)}</div>${p ? `<img src="${p}" alt="" draggable="false" onerror="this.remove()">` : ''}<div class="stamp want">Посмотрю</div><div class="stamp watched">Просмотрено</div><div class="stamp skip">Пропустить</div><div class="dinfo"><h2>${esc(x.title)}</h2><p>${[x.year, g].filter(Boolean).map(esc).join(' · ')}</p>${x.why ? `<p class="why">Похоже на «${esc(x.why)}»</p>` : ''}</div></div>`; };
+const genresOf = x => (x.g || []).map(n => DKN[n]).filter(Boolean).slice(0, 2).join(', ');
+const dkIc = { skip: '<path d="M6 6l12 12M18 6 6 18"/>', watched: '<path d="m5 12.8 4.6 4.6L19.2 7"/>', want: '<path d="M7 4h10a1 1 0 0 1 1 1v15.2l-6-4-6 4V5a1 1 0 0 1 1-1z"/>', back: '<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', info: '<path d="M12 11v6M12 7.2h.01"/><circle cx="12" cy="12" r="9"/>' };
+const dkSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dkIc[k]}</svg>`;
+function dkCard(x) {
+  const p = poster(x.poster, 'w500'), wp = x.whyP ? poster(x.whyP, 'w92') : '', st = (k, t) => `<div class="stamp ${k}"><i>${dkSvg(k)}</i>${t}</div>`;
+  return `<div class="dcard" data-dkid="${uid(x.type, x.id)}"><div class="ph">${esc(x.title)}</div>${p ? `<img class="pic" src="${p}" alt="" draggable="false" onerror="this.remove()">` : ''}<div class="dinfo"><h2>${esc(x.title)}</h2><p>${[x.year, genresOf(x)].filter(Boolean).map(esc).join(' · ')}</p>${x.why ? `<div class="why">${wp ? `<img src="${wp}" alt="" onerror="this.remove()">` : ''}<span>Похоже на «${esc(x.why)}»</span></div>` : ''}</div>${st('want', 'Посмотрю')}${st('watched', 'Просмотрено')}${st('skip', 'Пропустить')}</div>`;
+}
 function renderDeck() {
   const el = $('#res'), t = seg.search, d = DK[t];
   if (!db.key) { el.innerHTML = needKey(); return; }
   if (!d.l) d.l = ((db.disc || {}).dk || {})[t] || null;
-  const ic = q => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${q}"/></svg>`;
-  el.innerHTML = `<div class="deck"><div class="dtop">${segBar()}<button class="dback" id="dkback" aria-label="Вернуть последнюю карточку">${ic('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button></div><div class="dcards"></div><div class="dacts"><button data-dk="skip">${ic('M20 12H4m6-6-6 6 6 6')}Пропустить</button><button data-dk="watched">${ic('M12 20V4m-6 6 6-6 6 6')}Просмотрено</button><button data-dk="want">${ic('M4 12h16m-6-6 6 6-6 6')}Посмотрю</button></div></div>`;
+  el.innerHTML = `<div class="deck"><div class="dtop">${segBar()}</div><div class="dcards"></div><div class="dacts"><button class="sm" id="dkback" aria-label="Вернуть последнюю карточку">${dkSvg('back')}</button><button data-dk="skip" aria-label="Пропустить">${dkSvg('skip')}</button><button data-dk="watched" aria-label="Просмотрено">${dkSvg('watched')}</button><button data-dk="want" aria-label="Посмотрю">${dkSvg('want')}</button><button class="sm" id="dkinfo" aria-label="Подробнее">${dkSvg('info')}</button></div></div>`;
   drawCards();
 }
 function drawCards() {
   const box = $('.dcards'); if (!box) return;
-  const t = seg.search, d = DK[t], l = dkList(t), id = x => uid(x.type, x.id);
-  // Следующую карточку поднимаем наверх, а не рисуем заново, — картинка не мигает
-  const up = l[0] && box.querySelector(`.dcard.next[data-dkid="${id(l[0])}"]`);
-  box.querySelectorAll('.dcard:not(.fly),.empty').forEach(e => { if (e !== up) e.remove(); });
-  if (up) { up.classList.remove('next'); up.classList.add('top'); }
-  l.slice(0, 2).forEach(x => pool[id(x)] = pool[id(x)] || x);
+  const t = seg.search, d = DK[t], l = dkList(t), id = x => uid(x.type, x.id), show = l.slice(0, 3);
+  // Карточки, которые уже на экране, не рисуем заново, а поднимаем в стопке — картинка не мигает
+  const old = {}; box.querySelectorAll('.dcard:not(.fly)').forEach(e => old[e.dataset.dkid] = e);
+  box.querySelectorAll('.empty,.sk').forEach(e => e.remove()); box.style.setProperty('--p', 0);
+  show.forEach((x, n) => {
+    const k = id(x); pool[k] = pool[k] || x;
+    let e = old[k]; delete old[k];
+    if (!e) { box.insertAdjacentHTML('afterbegin', dkCard(x)); e = box.firstElementChild; }
+    e.classList.remove('top', 'n1', 'n2'); e.classList.add(['top', 'n1', 'n2'][n]);
+  });
+  Object.values(old).forEach(e => e.remove());
   $('#dkback').disabled = !dkBack.length;
-  document.querySelectorAll('.dacts button').forEach(b => b.disabled = !l.length);
-  $('.dacts').style.opacity = l.length ? '' : .3;
-  if (l.length) box.insertAdjacentHTML('afterbegin', (l[1] ? dkCard(l[1], 'next') : '') + (up ? '' : dkCard(l[0], 'top')));
+  document.querySelectorAll('.dacts [data-dk],#dkinfo').forEach(b => { b.disabled = !l.length; b.classList.remove('hot'); });
+  if (l.length) ambient(l[0]);
   else {
     const off = !navigator.onLine, some = Object.keys(db.skipped || {}).some(k => k.startsWith(t + '-') && dkSkipped(k));
-    box.insertAdjacentHTML('afterbegin', `<div class="empty">${off ? 'Нет интернета. Новые карточки появятся, когда будет связь.' : d.err ? esc(d.err) + '<br><button class="wide" data-dkre="1">Попробовать ещё раз</button>' : d.end ? 'Пока это всё, что нашлось по твоим спискам.' + (some ? '<br><button class="wide" data-dkre="2">Показать пропущенные</button>' : '') : 'Подбираю…'}</div>`);
+    box.insertAdjacentHTML('afterbegin', !off && !d.err && !d.end ? '<div class="sk" role="status" aria-label="Подбираю"></div>' : `<div class="empty">${off ? 'Нет интернета. Новые карточки появятся, когда будет связь.' : d.err ? esc(d.err) + '<button class="wide" data-dkre="1">Попробовать ещё раз</button>' : 'Пока это всё, что нашлось по твоим спискам.' + (some ? '<button class="wide" data-dkre="2">Показать пропущенные</button>' : '')}</div>`);
   }
   if (l.length < 10 && !d.err) dkFill(t);
 }
@@ -1179,13 +1261,15 @@ function dkUndo() {
 $('#main').addEventListener('click', e => {
   const a = e.target.closest('[data-dk]'); if (a) return dkAct(a.dataset.dk);
   if (e.target.closest('#dkback')) return dkUndo();
+  if (e.target.closest('#dkinfo')) { const c = $('.dcard.top'); if (c) openItem(c.dataset.dkid); return; }
   const re = e.target.closest('[data-dkre]');
   if (re) { const d = DK[seg.search]; if (re.dataset.dkre === '2') { for (const k in db.skipped) if (k.startsWith(seg.search + '-')) delete db.skipped[k]; save(); } Object.assign(d, { l: null, seeds: null, i: 0, end: false, err: '' }); if (db.disc && db.disc.dk) delete db.disc.dk[seg.search]; drawCards(); }
 });
 {
   let c = null, x0 = 0, y0 = 0, dx = 0, dy = 0, t0 = 0, moved = false;
   const dir = () => -dy > Math.abs(dx) ? (dy < 0 ? 'watched' : '') : dx > 0 ? 'want' : dx < 0 ? 'skip' : '';
-  const back = () => { c.style.transition = ''; c.style.transform = ''; c.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); };
+  const hot = k => document.querySelectorAll('.dacts [data-dk]').forEach(b => b.classList.toggle('hot', b.dataset.dk === k));
+  const back = () => { hot(''); c.parentNode && c.parentNode.style.setProperty('--p', 0); c.style.transition = ''; c.style.transform = ''; c.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); };
   const move = e => {
     if (!c) return; if (e.cancelable) e.preventDefault();
     if (e.touches.length > 1) { back(); c = null; return; }
@@ -1193,7 +1277,8 @@ $('#main').addEventListener('click', e => {
     if (!moved && Math.hypot(dx, dy) < 8) return; moved = true;
     c.style.transition = 'none'; c.style.transform = `translate(${dx}px,${dy > 0 ? dy * 0.25 : dy}px) rotate(${dx / 22}deg)`;
     const k = dir(), far = Math.min(1, Math.max(Math.abs(dx), -dy) / 90);
-    c.querySelectorAll('.stamp').forEach(s => s.style.opacity = s.classList.contains(k) ? far : 0);
+    c.querySelectorAll('.stamp').forEach(s => { s.style.opacity = s.classList.contains(k) ? far : 0; s.firstElementChild.style.transform = `scale(${0.6 + far * 0.4})`; });
+    c.parentNode && c.parentNode.style.setProperty('--p', far); hot(far === 1 ? k : '');
   };
   const end = ok => {
     if (!c) return; const k = dir(), len = k === 'watched' ? -dy : Math.abs(dx), fast = Date.now() - t0 < 260 && len > 45, el = c;
