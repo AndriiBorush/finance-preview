@@ -314,6 +314,43 @@ nav button.on .f{fill:currentColor}
 nav button.on .k{stroke:#1c1f29}
 body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 90px);z-index:4;pointer-events:none;background:linear-gradient(transparent,rgba(8,9,13,.85))}
 main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+/* ---------- v85: поиск отдельно, подбор свайпами ---------- */
+nav{padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;gap:10px;pointer-events:none}
+nav .cap,nav .solo{pointer-events:auto;border:1px solid rgba(255,255,255,.1);border-radius:31px;background:rgba(28,31,41,.76);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 34px rgba(0,0,0,.5)}
+nav .cap{flex:1;min-width:0;display:flex;padding:5px}
+nav .solo{flex:none;width:62px;height:62px}
+nav .solo svg{width:26px;height:26px}
+nav .solo.on{background:rgba(58,62,76,.86)}
+/* Строка поиска — на одной высоте с шестерёнкой */
+body[data-tab=search] main{padding-top:calc(env(safe-area-inset-top) + 22px)}
+body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 22px);z-index:6;margin:0 56px 14px 0}
+.sbox .search{height:44px;border:0;background:#171a22;border-radius:14px}
+.deck{display:flex;flex-direction:column;gap:12px;height:calc(100vh - env(safe-area-inset-top) - 80px - max(14px,calc(env(safe-area-inset-bottom) - 8px)) - 76px);height:calc(100dvh - env(safe-area-inset-top) - 80px - max(14px,calc(env(safe-area-inset-bottom) - 8px)) - 76px);min-height:380px}
+.dtop{display:flex;gap:10px;flex:none}
+.dtop .seg{flex:1;margin:0}
+.dback{flex:none;width:44px;height:44px;border-radius:14px;background:#171a22;display:grid;place-items:center}
+.dback svg{width:21px;height:21px}
+.dback:disabled{opacity:.3}
+.dcards{position:relative;flex:1;min-height:0}
+.dcard{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 18px 44px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform;transition:transform .24s ease-out,opacity .24s}
+.dcard.next{transform:scale(.95) translateY(10px);opacity:.55;pointer-events:none}
+.dcard.fly{pointer-events:none;z-index:4}
+.dcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.dcard .ph{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted);font-size:20px}
+.dinfo{position:absolute;left:0;right:0;bottom:0;padding:90px 18px 18px;background:linear-gradient(transparent,rgba(5,6,9,.82) 42%,rgba(5,6,9,.96));pointer-events:none}
+.dinfo h2{margin:0;font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.5px}
+.dinfo p{margin:5px 0 0;font-size:15px;line-height:1.35;color:#c9cdd6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dinfo .why{color:var(--gold)}
+.stamp{position:absolute;z-index:2;padding:9px 16px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;pointer-events:none;color:#0b0d12}
+.stamp.want{left:18px;top:20px;background:var(--gold)}
+.stamp.skip{right:18px;top:20px;background:#c3c8d3}
+.stamp.watched{left:50%;top:38%;transform:translateX(-50%);background:var(--green)}
+.dacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none}
+.dacts button{height:54px;border-radius:18px;background:var(--key);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.dacts svg{width:20px;height:20px}
+.dacts [data-dk=skip]{color:#c3c8d3}.dacts [data-dk=watched]{color:var(--green)}.dacts [data-dk=want]{color:var(--gold)}
+.dacts button:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.dcard{transition:none}}
 #toast{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 /* Карточка: мягкий свет от постера */
 .layer{overflow-x:hidden}
@@ -355,7 +392,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
 .lsec.flat{padding:0;margin:0 0 18px}
 .hgrid .poster img{filter:saturate(.55) brightness(.75)}
 .hgrid .ret{display:block;width:100%;margin-top:auto;height:34px;border-radius:11px;background:var(--key);color:var(--gold);font-size:14px;font-weight:600}
-#pv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:50;padding:5px 12px;border-radius:12px;background:#ff9f0a;color:#1a1000;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+#pv{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 2px);z-index:50;padding:1px 10px;border-radius:9px;background:#ff9f0a;color:#1a1000;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body data-tab="want">
@@ -365,10 +402,12 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
 </header>
 <main id="main"></main>
 <nav>
+<div class="cap">
 <button data-tab="want" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path class="f" d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.6L5 21V4.5a1 1 0 0 1 1-1z"/></svg>Посмотрю</button>
 <button data-tab="watched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle class="f" cx="12" cy="12" r="9"/><path class="k" d="m8 12.3 2.8 2.7L16 9.5"/></svg>Просмотрено</button>
 <button data-tab="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect class="f" x="3.5" y="8" width="17" height="12.5" rx="2.5"/><path d="M6 5h12M8.5 2.2h7"/></svg>Подборки</button>
-<button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.6 4.6"/></svg>Поиск</button>
+</div>
+<button data-tab="search" class="solo" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.6 4.6"/></svg></button>
 </nav>
 <div id="toast"></div>
 <div id="dlg"></div>
@@ -380,7 +419,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let db = load(), tab = 'want', query = '', results = null, searchTimer;
 // Перенос: досмотренные, но не завершённые сериалы — из «Просмотрено» в «Начал смотреть»
 const moveUnfinished = () => Object.values(db.items).forEach(i => { if (i.type === 'tv' && i.status === 'watched' && i.tvStatus && !/Ended|Canceled/.test(i.tvStatus)) i.status = 'watching'; });
-const seg = { want: 'tv', watched: 'movie', lists: 'movie' }; // при открытии — «Посмотрю → Сериалы»
+const seg = { want: 'tv', watched: 'movie', lists: 'movie', search: 'movie' }; // при открытии — «Посмотрю → Сериалы»
 const pool = {}; // всё, что пришло из TMDB (поиск, подборки) — чтобы открыть карточку
 
 function load() {
@@ -456,7 +495,7 @@ const year = d => (d || '').slice(0, 4);
 const poster = (p, size = 'w342') => !p ? '' : p.startsWith('http') ? p : IMG + size + p;
 
 // ---------- Примерные данные ----------
-const DEMO=[{"type": "movie", "title": "Дюна: Часть вторая", "year": "2024", "poster": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg", "ended": true}, {"type": "movie", "title": "Оппенгеймер", "year": "2023", "poster": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg", "ended": true}, {"type": "movie", "title": "Интерстеллар", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg", "ended": true}, {"type": "movie", "title": "Бойцовский клуб", "year": "1999", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg", "ended": true}, {"type": "movie", "title": "Бегущий по лезвию 2049", "year": "2017", "poster": "https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png", "ended": true}, {"type": "movie", "title": "Начало", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg", "ended": true}, {"type": "movie", "title": "Джокер", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/e/e1/Joker_%282019_film%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Паразиты", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png", "ended": true}, {"type": "movie", "title": "Криминальное чтиво", "year": "1994", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Прибытие", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg", "ended": true}, {"type": "tv", "title": "Тьма", "year": "2017", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/504/1262352.jpg", "ended": true}, {"type": "tv", "title": "Разделение", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg", "ended": false}, {"type": "tv", "title": "Острые козырьки", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg", "ended": false}, {"type": "tv", "title": "Викинги", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/286/715906.jpg", "ended": true}, {"type": "tv", "title": "Основание", "year": "2021", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/573/1433544.jpg", "ended": false}, {"type": "tv", "title": "Медведь", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg", "ended": true}, {"type": "tv", "title": "Сёгун", "year": "2024", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/506/1265637.jpg", "ended": false}, {"type": "tv", "title": "Во все тяжкие", "year": "2008", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg", "ended": true}, {"type": "tv", "title": "Чернобыль", "year": "2019", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/193/482599.jpg", "ended": true}].map((x,i)=>({...x,id:990000101+i}));
+const DEMO=[{"type": "movie", "title": "Дюна: Часть вторая", "year": "2024", "poster": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg", "ended": true}, {"type": "movie", "title": "Оппенгеймер", "year": "2023", "poster": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg", "ended": true}, {"type": "movie", "title": "Интерстеллар", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg", "ended": true}, {"type": "movie", "title": "Бойцовский клуб", "year": "1999", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg", "ended": true}, {"type": "movie", "title": "Бегущий по лезвию 2049", "year": "2017", "poster": "https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png", "ended": true}, {"type": "movie", "title": "Начало", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg", "ended": true}, {"type": "movie", "title": "Джокер", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/e/e1/Joker_%282019_film%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Паразиты", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png", "ended": true}, {"type": "movie", "title": "Криминальное чтиво", "year": "1994", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg", "ended": true}, {"type": "movie", "title": "Прибытие", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg", "ended": true}, {"type": "tv", "title": "Тьма", "year": "2017", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/504/1262352.jpg", "ended": true}, {"type": "tv", "title": "Разделение", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg", "ended": false}, {"type": "tv", "title": "Острые козырьки", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg", "ended": false}, {"type": "tv", "title": "Викинги", "year": "2013", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/286/715906.jpg", "ended": true}, {"type": "tv", "title": "Основание", "year": "2021", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/573/1433544.jpg", "ended": false}, {"type": "tv", "title": "Медведь", "year": "2022", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg", "ended": true}, {"type": "tv", "title": "Сёгун", "year": "2024", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/506/1265637.jpg", "ended": false}, {"type": "tv", "title": "Во все тяжкие", "year": "2008", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg", "ended": true}, {"type": "tv", "title": "Чернобыль", "year": "2019", "poster": "https://static.tvmaze.com/uploads/images/original_untouched/193/482599.jpg", "ended": true}, {"type": "movie", "title": "Марсианин", "year": "2015", "poster": "https://upload.wikimedia.org/wikipedia/en/c/cd/The_Martian_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Остров проклятых", "year": "2010", "poster": "https://upload.wikimedia.org/wikipedia/en/7/76/Shutterislandposter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Престиж", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гладиатор", "year": "2000", "poster": "https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Джентльмены", "year": "2019", "poster": "https://upload.wikimedia.org/wikipedia/en/0/06/The_Gentlemen_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Отступники", "year": "2006", "poster": "https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Гравитация", "year": "2013", "poster": "https://upload.wikimedia.org/wikipedia/en/f/f6/Gravity_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Драйв", "year": "2011", "poster": "https://upload.wikimedia.org/wikipedia/en/1/13/Drive2011Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "movie", "title": "Семь", "year": "1995", "poster": "https://upload.wikimedia.org/wikipedia/en/6/68/Seven_%28movie%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Фарго", "year": "2014", "poster": "https://upload.wikimedia.org/wikipedia/en/2/2d/Fargoseason1promo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Корона", "year": "2016", "poster": "https://upload.wikimedia.org/wikipedia/en/6/6c/The_Crown_season_1.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}, {"type": "tv", "title": "Наследники", "year": "2018", "poster": "https://upload.wikimedia.org/wikipedia/en/3/3f/Succession_season_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original", "ended": true}].map((x,i)=>({...x,id:990000101+i}));
 const demoShort=x=>({id:x.id,media_type:x.type,title:x.title,name:x.title,release_date:x.year+'-03-01',first_air_date:x.year+'-03-01',poster_path:x.poster,overview:'Здесь будет описание фильма. В предпросмотре текст примерный.',genre_ids:[18],original_language:'en',popularity:50,vote_count:900,vote_average:8});
 const demoCast=['Актёр Первый','Актриса Вторая','Актёр Третий','Актриса Четвёртая','Актёр Пятый'].map((n,i)=>({id:9000+i,name:n,character:'Роль '+(i+1),profile_path:null,order:i}));
 async function demoApi(path,params){
@@ -552,6 +591,7 @@ async function loadDetails(it) {
     it.tvStatus = d.status || '';
     if (it.status === 'watched' && it.tvStatus && !tvDone(it)) it.status = 'watching';
     it.lastAir = d.last_air_date || '';
+    if (it.markAll) { if (it.status !== 'want') it.markLate = true; delete it.markAll; }
     const ne = d.next_episode_to_air;
     it.next = ne && ne.air_date ? { date: ne.air_date, s: ne.season_number, e: ne.episode_number } : null;
     // Расписание сезонов, которые ещё выходят или скоро выйдут, обновляем; старые храним как есть
@@ -559,6 +599,8 @@ async function loadDetails(it) {
     for (const s of it.seasons) if (!s.date || s.date > addDays(-150)) delete it.eps[s.n];
     const up = it.seasons.find(s => !aired(s)); if (up) await loadEps(it, up.n).catch(() => {});
   }
+  // Отмечен «Просмотрено» в подборе, когда сезонов ещё не было: отмечаем все вышедшие серии
+  if (it.markLate) { delete it.markLate; it.seen = {}; airedSeasons(it).forEach(s => it.seen[s.n] = Array.from({ length: airedCount(it, s) }, (_, i) => i + 1)); afterEpisodes(it); }
   it.details = Date.now(); it.dv = DV;
 }
 
@@ -679,7 +721,7 @@ function afterEpisodes(it) {
 
 // ---------- Экраны ----------
 // У «Посмотрю» и «Просмотрено» заголовка нет — по просьбе Андрея
-const names = { want: '', watched: '', lists: 'Подборки', search: 'Поиск' };
+const names = { want: '', watched: '', lists: 'Подборки', search: '' };
 function setTab(t) {
   if (t === 'lists' && tab !== 'lists') { fyMix = {}; colMix = {}; for (const k in fyMore) delete fyMore[k]; }
   tab = t; document.body.dataset.tab = t; $('#title').textContent = names[t];
@@ -787,11 +829,11 @@ function render() {
     renderShelves();
   } else {
     m.innerHTML = `<div class="sbox"><input class="search" id="q" type="search" placeholder="Фильм или сериал" value="${esc(query)}" autocomplete="off"><button class="clr${query ? ' on' : ''}" id="clr" aria-label="Стереть"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button></div><div id="res"></div>`;
-    $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').classList.toggle('on', !!query); clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 350); });
+    $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').classList.toggle('on', !!query); clearTimeout(searchTimer); if (!query.trim()) return doSearch(); if (deckOn()) { results = null; renderResults(); } searchTimer = setTimeout(doSearch, 350); });
     // Крестик стирает текст; клавиатура остаётся открытой для нового запроса
     $('#clr').addEventListener('pointerdown', e => e.preventDefault());
     $('#clr').addEventListener('click', () => { query = ''; $('#q').value = ''; $('#clr').classList.remove('on'); $('#q').focus(); clearTimeout(searchTimer); doSearch(); });
-    renderResults(); if (!results) doSearch();
+    renderResults(); if (query.trim() && !results) doSearch();
   }
 }
 // Свои подборки: общий список, показываются в «Посмотрю» и «Просмотрено»
@@ -835,6 +877,8 @@ async function editFolder() {
 function needKey() { return `<div class="empty">Нужен бесплатный ключ TMDB.<br>Добавь его в настройках (шестерёнка вверху).</div>`; }
 function renderResults() {
   const el = $('#res'); if (!el) return;
+  // Пусто в строке — подбор свайпами; начал писать — только поиск
+  if (!query.trim()) return renderDeck();
   if (!db.key) { el.innerHTML = needKey(); return; }
   if (!navigator.onLine) { el.innerHTML = `<div class="empty">Нет интернета. Поиск заработает, когда появится связь. Твои списки доступны и без него.</div>`; return; }
   if (results === null) { el.innerHTML = `<div class="empty">Загрузка…</div>`; return; }
@@ -848,7 +892,7 @@ function renderResults() {
     // Каждая группа — одна лента: первые видно сразу, остальное листается вправо
     const row = (t, l) => `<div class="shelf"><h3>${t}<span class="cnt">${l.length}</span></h3><div class="scroller">${l.map(tile).join('')}</div></div>`;
     return (mv.length ? row('Фильмы', mv) : '') + (tv.length ? row('Сериалы', tv) : ''); };
-  el.innerHTML = (query.trim() ? '' : `<p class="count">Популярное за неделю</p>`) + groups(results.list) + hidHtml
+  el.innerHTML = groups(results.list) + hidHtml
     + (visible(results.maybe).length ? `${results.list.length ? '<hr class="split">' : ''}<p class="count" style="margin-top:${results.list.length ? 20 : 0}px">${results.list.length ? 'Возможно, ты искал' : 'Точного совпадения нет. Возможно, ты искал:'}</p>${groups(results.maybe)}` : '');
 }
 const votes = {}; // сколько оценок у найденного: известное — выше
@@ -887,10 +931,10 @@ function cleanQ(q) {
 const baseQ = q => cleanQ(q).replace(/\s+(часть\s+\S+|part\s+\S+|\d+|i{1,3}|iv|v|vi)$/, '');
 const near = (q, x) => Math.max(...[q, cleanQ(q)].flatMap(v => [sim(v, x.title), sim(v, x.orig || '')]));
 async function doSearch() {
+  if (!query.trim()) { results = null; return renderResults(); }
   if (!db.key || !navigator.onLine) return renderResults();
   const q = query.trim(); results = null; renderResults();
   try {
-    if (!q) { const d = await api('/trending/all/week'); if (query.trim()) return; results = { list: pick(d), maybe: [] }; renderResults(); return; }
     const find = (kind, v) => api('/search/' + kind, { query: v, include_adult: 'false' }).then(d => pick(kind === 'multi' ? d : { results: (d.results || []).map(x => ({ ...x, media_type: kind })) }));
     // Несколько запросов сразу; часть может не ответить — показываем то, что пришло
     const all = async jobs => { const r = await Promise.allSettled(jobs), ok = r.filter(x => x.status === 'fulfilled'); if (!ok.length && r.length) throw r[0].reason; return ok.flatMap(x => x.value); };
@@ -1023,6 +1067,148 @@ const TOP = [
 ];
 const listOf = (d, type) => (d.results || []).filter(x => (type || x.media_type) === 'movie' || (type || x.media_type) === 'tv').map(x => fromApi(x, type));
 let discLoading = {};
+// ---------- Подбор свайпами: вкладка «Поиск», пока строка пустая ----------
+// Вправо — «Посмотрю», вверх — «Просмотрено», влево — пропустить. Рекомендации — от просмотренного
+const DK = { movie: { l: null, seeds: null, i: 0, busy: false, end: false, err: '' }, tv: { l: null, seeds: null, i: 0, busy: false, end: false, err: '' } };
+const dkBack = []; // последние решения — для кнопки «Вернуть»
+const DKN = { 28: 'боевик', 12: 'приключения', 16: 'мультфильм', 35: 'комедия', 80: 'криминал', 99: 'документальный', 18: 'драма', 10751: 'семейный', 14: 'фэнтези', 36: 'история', 27: 'ужасы', 10402: 'музыка', 9648: 'детектив', 10749: 'мелодрама', 878: 'фантастика', 53: 'триллер', 10752: 'военный', 37: 'вестерн', 10759: 'боевик и приключения', 10762: 'детский', 10764: 'реалити', 10765: 'фантастика и фэнтези', 10766: 'мыльная опера', 10768: 'война и политика' };
+const dayNo = () => Math.floor(Date.now() / 864e5);
+const deckOn = () => !!$('.deck');
+// Пропущенное возвращается через 90 дней
+const dkSkipped = id => dayNo() - ((db.skipped || {})[id] ?? -999) < 90;
+const dkFree = x => { const id = uid(x.type, x.id); return !db.items[id] && !dkSkipped(id) && !hiddenX(x); };
+const dkList = t => (DK[t].l || []).filter(dkFree);
+function dkSeeds(t) {
+  const mine = Object.values(db.items).filter(i => i.type === t && !hiddenMine(i));
+  // Незавершённый сериал после просмотра ждёт новый сезон в «Начал смотреть» — он тоже просмотрен
+  const seen = mine.filter(i => i.status === 'watched' || (i.status === 'watching' && seenCount(i))), src = seen.length ? seen : mine;
+  // Недавнее чаще впереди, но порядок каждый раз новый
+  const ord = [...src].sort((a, b) => (b.watchedAt || b.touchedAt || 0) - (a.watchedAt || a.touchedAt || 0)).map((i, n) => [Math.random() + n / src.length * 0.7, i]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+  const out = []; for (let p = 1; p <= 10; p++) ord.forEach(i => out.push([i, p]));
+  if (!out.length) for (let p = 1; p <= 10; p++) out.push([null, p]);
+  return out;
+}
+async function dkFill(t) {
+  const d = DK[t]; if (d.busy || d.end || !db.key || !navigator.onLine) return;
+  d.busy = true; d.err = '';
+  if (!d.seeds) { d.seeds = dkSeeds(t); d.i = 0; }
+  const mine = Object.values(db.items).filter(i => i.type === t), prof = {};
+  mine.forEach(i => (i.g || []).forEach(g => prof[g] = (prof[g] || 0) + 1 / mine.length));
+  const have = new Set((d.l || []).map(x => x.id)), score = {};
+  try {
+    for (let round = 0; round < 6 && Object.keys(score).length < 14 && d.i < d.seeds.length; round++) {
+      const part = d.seeds.slice(d.i, d.i + 6);
+      const got = await Promise.allSettled(part.map(([i, page]) => i ? api('/' + t + '/' + i.id + '/recommendations', { page }) : api('/' + t + '/popular', { page })));
+      // Ни один запрос не прошёл — это связь или ключ; эти же фильмы спросим в следующий раз
+      if (got.every(x => x.status === 'rejected')) throw got[0].reason;
+      d.i += part.length;
+      got.forEach((g, n) => g.status === 'fulfilled' && (g.value.results || []).forEach((x, pos) => {
+        const it = fromApi(x, t);
+        if (have.has(it.id) || !dkFree(it) || !it.date || it.date > today() || (x.vote_count || 0) < 150) return;
+        const o = score[it.id] || (score[it.id] = { it, s: 0, v: x.vote_average || 0, best: 0, why: '' }), w = 1 - pos / 40;
+        o.s += w; if (part[n][0] && w > o.best) { o.best = w; o.why = part[n][0].title; }
+      }));
+    }
+    const fit = o => o.it.g.length ? o.it.g.reduce((a, g) => a + (prof[g] || 0), 0) / o.it.g.length : 0;
+    const rank = o => o.s * (0.4 + o.v / 10) * (0.25 + fit(o) * 1.5);
+    const add = Object.values(score).sort((a, b) => rank(b) - rank(a)).map(o => ({ ...o.it, why: o.why }));
+    d.l = dkList(t).concat(add); d.end = !add.length && d.i >= d.seeds.length;
+    // Колода остаётся на телефоне: при следующем открытии карточки видно сразу
+    db.disc = db.disc || {}; (db.disc.dk = db.disc.dk || {})[t] = d.l.slice(0, 60); save('disc');
+  } catch (e) { d.err = errText(e); }
+  d.busy = false;
+  // Верхнюю карточку под пальцем не трогаем: дорисовываем, только если колода была пустой или без следующей
+  if (deckOn() && seg.search === t && document.querySelectorAll('.dcards .dcard:not(.fly)').length < 2) drawCards();
+}
+const dkCard = (x, cls) => { const p = poster(x.poster, 'w500'), g = (x.g || []).map(n => DKN[n]).filter(Boolean).slice(0, 2).join(', ');
+  return `<div class="dcard ${cls}" data-dkid="${uid(x.type, x.id)}"><div class="ph">${esc(x.title)}</div>${p ? `<img src="${p}" alt="" draggable="false" onerror="this.remove()">` : ''}<div class="stamp want">Посмотрю</div><div class="stamp watched">Просмотрено</div><div class="stamp skip">Пропустить</div><div class="dinfo"><h2>${esc(x.title)}</h2><p>${[x.year, g].filter(Boolean).map(esc).join(' · ')}</p>${x.why ? `<p class="why">Похоже на «${esc(x.why)}»</p>` : ''}</div></div>`; };
+function renderDeck() {
+  const el = $('#res'), t = seg.search, d = DK[t];
+  if (!db.key) { el.innerHTML = needKey(); return; }
+  if (!d.l) d.l = ((db.disc || {}).dk || {})[t] || null;
+  const ic = q => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${q}"/></svg>`;
+  el.innerHTML = `<div class="deck"><div class="dtop">${segBar()}<button class="dback" id="dkback" aria-label="Вернуть последнюю карточку">${ic('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button></div><div class="dcards"></div><div class="dacts"><button data-dk="skip">${ic('M20 12H4m6-6-6 6 6 6')}Пропустить</button><button data-dk="watched">${ic('M12 20V4m-6 6 6-6 6 6')}Просмотрено</button><button data-dk="want">${ic('M4 12h16m-6-6 6 6-6 6')}Посмотрю</button></div></div>`;
+  drawCards();
+}
+function drawCards() {
+  const box = $('.dcards'); if (!box) return;
+  const t = seg.search, d = DK[t], l = dkList(t), id = x => uid(x.type, x.id);
+  // Следующую карточку поднимаем наверх, а не рисуем заново, — картинка не мигает
+  const up = l[0] && box.querySelector(`.dcard.next[data-dkid="${id(l[0])}"]`);
+  box.querySelectorAll('.dcard:not(.fly),.empty').forEach(e => { if (e !== up) e.remove(); });
+  if (up) { up.classList.remove('next'); up.classList.add('top'); }
+  l.slice(0, 2).forEach(x => pool[id(x)] = pool[id(x)] || x);
+  $('#dkback').disabled = !dkBack.length;
+  document.querySelectorAll('.dacts button').forEach(b => b.disabled = !l.length);
+  $('.dacts').style.opacity = l.length ? '' : .3;
+  if (l.length) box.insertAdjacentHTML('afterbegin', (l[1] ? dkCard(l[1], 'next') : '') + (up ? '' : dkCard(l[0], 'top')));
+  else {
+    const off = !navigator.onLine, some = Object.keys(db.skipped || {}).some(k => k.startsWith(t + '-') && dkSkipped(k));
+    box.insertAdjacentHTML('afterbegin', `<div class="empty">${off ? 'Нет интернета. Новые карточки появятся, когда будет связь.' : d.err ? esc(d.err) + '<br><button class="wide" data-dkre="1">Попробовать ещё раз</button>' : d.end ? 'Пока это всё, что нашлось по твоим спискам.' + (some ? '<br><button class="wide" data-dkre="2">Показать пропущенные</button>' : '') : 'Подбираю…'}</div>`);
+  }
+  if (l.length < 10 && !d.err) dkFill(t);
+}
+function dkAct(st, vx = 0, vy = 0) {
+  const c = $('.dcard.top'); if (!c) return;
+  const id = c.dataset.dkid, base = pool[id]; if (!base) return;
+  if (st === 'skip') { (db.skipped = db.skipped || {})[id] = dayNo(); for (const k in db.skipped) if (!dkSkipped(k)) delete db.skipped[k]; save(); }
+  else {
+    const it = { ...base, status: st }; delete it.why;
+    if (st === 'watched') { it.watchedAt = Date.now(); if (it.type === 'tv') it.markAll = true; }
+    else if (it.type === 'tv') it.seen = {};
+    keep(it);
+    if (navigator.onLine) loadDetails(it).then(() => { if (db.items[id] === it) save(); }).catch(() => {});
+  }
+  DK[base.type].err = '';
+  dkBack.push({ id, st, x: base }); if (dkBack.length > 30) dkBack.shift();
+  // Улетает в свою сторону, следующая уже под ней
+  const w = innerWidth, to = st === 'want' ? [w * 1.3, vy] : st === 'skip' ? [-w * 1.3, vy] : [vx, -innerHeight];
+  c.classList.remove('top'); c.classList.add('fly'); c.querySelector('.stamp.' + st).style.opacity = 1;
+  requestAnimationFrame(() => { c.style.transition = ''; c.style.transform = `translate(${to[0]}px,${to[1]}px) rotate(${st === 'want' ? 14 : st === 'skip' ? -14 : 0}deg)`; });
+  setTimeout(() => c.remove(), 280);
+  drawCards();
+}
+function dkUndo() {
+  const b = dkBack.pop(); if (!b) return;
+  if (b.st === 'skip') { if (db.skipped) delete db.skipped[b.id]; }
+  else if (db.items[b.id]) { dropPoster(db.items[b.id].poster); delete db.items[b.id]; (db.folders || []).forEach(f => { const i = f.items.indexOf(b.id); if (i >= 0) f.items.splice(i, 1); }); }
+  save();
+  const d = DK[b.x.type]; d.l = [b.x, ...(d.l || []).filter(x => x.id !== b.x.id)];
+  if (seg.search !== b.x.type) { seg.search = b.x.type; renderDeck(); } else drawCards();
+}
+$('#main').addEventListener('click', e => {
+  const a = e.target.closest('[data-dk]'); if (a) return dkAct(a.dataset.dk);
+  if (e.target.closest('#dkback')) return dkUndo();
+  const re = e.target.closest('[data-dkre]');
+  if (re) { const d = DK[seg.search]; if (re.dataset.dkre === '2') { for (const k in db.skipped) if (k.startsWith(seg.search + '-')) delete db.skipped[k]; save(); } Object.assign(d, { l: null, seeds: null, i: 0, end: false, err: '' }); if (db.disc && db.disc.dk) delete db.disc.dk[seg.search]; drawCards(); }
+});
+{
+  let c = null, x0 = 0, y0 = 0, dx = 0, dy = 0, t0 = 0, moved = false;
+  const dir = () => -dy > Math.abs(dx) ? (dy < 0 ? 'watched' : '') : dx > 0 ? 'want' : dx < 0 ? 'skip' : '';
+  const back = () => { c.style.transition = ''; c.style.transform = ''; c.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); };
+  const move = e => {
+    if (!c) return; if (e.cancelable) e.preventDefault();
+    if (e.touches.length > 1) { back(); c = null; return; }
+    dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
+    if (!moved && Math.hypot(dx, dy) < 8) return; moved = true;
+    c.style.transition = 'none'; c.style.transform = `translate(${dx}px,${dy > 0 ? dy * 0.25 : dy}px) rotate(${dx / 22}deg)`;
+    const k = dir(), far = Math.min(1, Math.max(Math.abs(dx), -dy) / 90);
+    c.querySelectorAll('.stamp').forEach(s => s.style.opacity = s.classList.contains(k) ? far : 0);
+  };
+  const end = ok => {
+    if (!c) return; const k = dir(), len = k === 'watched' ? -dy : Math.abs(dx), fast = Date.now() - t0 < 260 && len > 45, el = c;
+    if (!moved) { c = null; if (ok) openItem(el.dataset.dkid); return; }
+    if (ok && k && (len > 95 || fast)) { c = null; dkAct(k, dx, dy); } else { back(); c = null; }
+  };
+  document.addEventListener('touchstart', e => {
+    const el = e.target.closest('.dcard.top'); if (!el || e.touches.length !== 1 || c) return;
+    c = el; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = dy = 0; t0 = Date.now(); moved = false;
+    // Касание целиком наше: обычное нажатие после него не нужно, карточку открываем сами
+    const t = e.target, off = () => { t.removeEventListener('touchmove', move); t.removeEventListener('touchend', fin); t.removeEventListener('touchcancel', can); };
+    const fin = v => { if (v.cancelable) v.preventDefault(); off(); end(true); }, can = () => { off(); end(false); };
+    t.addEventListener('touchmove', move, { passive: false }); t.addEventListener('touchend', fin); t.addEventListener('touchcancel', can);
+  }, { passive: true });
+}
 async function loadTop() {
   if (discLoading.top || !db.key || !navigator.onLine) return; discLoading.top = true;
   try {
@@ -1849,7 +2035,7 @@ function swipeSide(el, close) {
   // Палец проехал по постеру — это свайп, карточку не открываем
   document.addEventListener('click', e => { if (Date.now() - swiped < 350 && e.target.closest('#main')) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
-addEventListener('online', () => { syncAll(); if (tab === 'search') doSearch(); if (tab === 'lists') refreshMain(); });
+addEventListener('online', () => { DK.movie.err = DK.tv.err = ''; syncAll(); if (tab === 'search') doSearch(); if (tab === 'lists') refreshMain(); });
 addEventListener('offline', () => { if (tab === 'search') renderResults(); });
 
 
