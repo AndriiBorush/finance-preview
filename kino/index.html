@@ -374,14 +374,18 @@ body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 
 .stamp.want{background:rgba(120,82,34,.55)}.stamp.want i{background:var(--gold)}
 .stamp.watched{background:rgba(18,92,60,.55)}.stamp.watched i{background:var(--green)}
 .stamp.skip{background:rgba(20,22,30,.62)}.stamp.skip i{background:#e7eaf1}
-.dacts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none;height:62px}
-.dacts button{--c:226,230,240;height:62px;min-width:0;border-radius:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;letter-spacing:-.1px;color:rgb(var(--c));background:rgba(var(--c),.1);box-shadow:inset 0 0 0 1.5px rgba(var(--c),.6),0 6px 20px rgba(0,0,0,.18);transition:transform .16s ease,background-color .16s,color .16s,opacity .2s}
-.dacts [data-dk=watched]{--c:82,208,142}
-.dacts [data-dk=want]{--c:224,187,140}
-.dacts svg{width:22px;height:22px}
+/* Кнопки: тёмное стекло, металлическая кромка со светом сверху, стрелка на полированном диске */
+.dacts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none;height:74px}
+.dacts button{--c:206,213,228;--a:#fbfcff;--b:#c3cad9;--d:#7f8799;position:relative;height:74px;min-width:0;border:1.2px solid transparent;border-radius:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;letter-spacing:-.15px;color:#f6f7fa;-webkit-backdrop-filter:none;backdrop-filter:none;
+background:radial-gradient(120% 90% at 50% 0,rgba(var(--c),.26),rgba(var(--c),.05) 62%,transparent) padding-box,linear-gradient(#1b1e27,#0d0f15) padding-box,linear-gradient(165deg,var(--a),rgba(var(--c),.5) 26%,rgba(var(--c),.16) 58%,rgba(var(--c),.62)) border-box;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -10px 18px -12px rgba(0,0,0,.7),0 10px 22px -8px rgba(0,0,0,.6),0 8px 26px -10px rgba(var(--c),.38);transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s,opacity .2s}
+.dacts [data-dk=watched]{--c:70,205,138;--a:#c9ffe3;--b:#4fd394;--d:#1b8a58}
+.dacts [data-dk=want]{--c:228,186,130;--a:#fff0d6;--b:#e3b97f;--d:#a0713a}
+.dacts i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#12141a;background:linear-gradient(150deg,var(--a),var(--b) 46%,var(--d));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 2px rgba(0,0,0,.25),0 3px 10px rgba(var(--c),.35)}
+.dacts svg{width:18px;height:18px}
 .dacts button:disabled{opacity:.35}
 .dacts button:active{transform:scale(.95)}
-.dacts .hot{transform:scale(1.05);color:#0b0d12;background:rgb(var(--c))}
+.dacts .hot{transform:translateY(-3px) scale(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(var(--c),.9),0 12px 34px -4px rgba(var(--c),.75)}
 .dcards .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;border-radius:28px;background:rgba(120,126,146,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:rgba(243,244,247,.78);font-size:17px}
 .dcards .empty .wide{width:auto;padding:0 22px;border:0;border-radius:23px;margin:0;background:rgba(255,255,255,.16);color:#fff}
 /* Пока грузится — мягкий перелив на месте карточек */
@@ -402,7 +406,7 @@ body[data-tab=search] .sbox{position:sticky;top:calc(env(safe-area-inset-top) + 
 .best p{margin:8px 0 0;font-size:14px;line-height:1.4;color:rgba(243,244,247,.72);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 body[data-tab=search] .shelf h3{font-size:21px}
 body[data-tab=search] .tile .s{color:rgba(243,244,247,.6)}
-@media(max-height:700px){.dinfo h2{font-size:24px}.dcards{margin-bottom:28px}.dacts,.dacts button{height:56px}}
+@media(max-height:700px){.dinfo h2{font-size:24px}.dcards{margin-bottom:28px}.dacts,.dacts button{height:64px}.dacts button{gap:4px;border-radius:22px}.dacts i{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){.dcard,#amb i,.dacts button{transition:none}.sk::after{animation:none}}
 #toast{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 /* Карточка: мягкий свет от постера */
@@ -1199,7 +1203,7 @@ function renderDeck() {
   const el = $('#res'), t = seg.search, d = DK[t];
   if (!db.key) { el.innerHTML = needKey(); return; }
   if (!d.l) d.l = ((db.disc || {}).dk || {})[t] || null;
-  el.innerHTML = `<div class="deck"><div class="dtop">${segBar()}</div><div class="dcards"></div><div class="dacts">${[['skip', 'left', 'Пропустить'], ['watched', 'up', 'Просмотрено'], ['want', 'right', 'Посмотрю']].map(([k, a, n]) => `<button data-dk="${k}">${dkSvg(a)}<span>${n}</span></button>`).join('')}</div></div>`;
+  el.innerHTML = `<div class="deck"><div class="dtop">${segBar()}</div><div class="dcards"></div><div class="dacts">${[['skip', 'left', 'Пропустить'], ['watched', 'up', 'Просмотрено'], ['want', 'right', 'Посмотрю']].map(([k, a, n]) => `<button data-dk="${k}"><i>${dkSvg(a)}</i><span>${n}</span></button>`).join('')}</div></div>`;
   drawCards();
 }
 function drawCards() {
