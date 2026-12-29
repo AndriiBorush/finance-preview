@@ -482,6 +482,12 @@ body[data-tab=search]:has(.deck) #toast{bottom:calc(env(safe-area-inset-bottom) 
 .pult .go svg{width:18px;height:18px}
 .pult .k{display:grid;grid-template-columns:9px 9px;gap:5px 6px}
 .pult .k i{height:6px;border-radius:3px;background:#555a68}
+/* Та же полка в карточке фильма: золотая кассета с галочкой — фильм в этой подборке */
+.vshelf.mine{margin:12px -16px 34px}
+.vhs .tick{position:absolute;z-index:2;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--gold);color:#14161d;display:grid;place-items:center}
+.vhs .tick svg{width:9px;height:9px}
+.vhs .tick+em{color:#ffe2b0}
+.vhs.on:has(.tick) span{top:20px}
 /* Случайный фильм: лента постеров крутится и останавливается на одном */
 .pick{overflow:hidden;background:radial-gradient(90% 55% at 50% 38%,#2a2119,#0b0c11 75%)}
 .pick .in{height:100%;display:flex;flex-direction:column;align-items:center;padding-top:calc(env(safe-area-inset-top) + 22px)}
@@ -979,19 +985,27 @@ const folderSel = { want: null, watched: null };
 const noFolder = () => !db.hideFolders && folderSel[tab] === 'none';
 const inAnyFolder = i => (db.folders || []).some(f => f.items.includes(uid(i.type, i.id)));
 const curFolder = () => db.hideFolders ? null : (db.folders || []).find(f => f.id === folderSel[tab]) || null;
+// Кассета на полке: одна и та же на главной и в карточке фильма
+function cassette(attr, id, name, own, on, n, tick) {
+  // Размер надписи — по самому длинному слову, чтобы слова не рвались
+  const size = Math.max(8, Math.min(on ? 12.5 : 11.5, (on ? tick ? 58 : 74 : 56) / (Math.max(...name.split(/\s+/).map(w => w.length)) * .76), name.length > 22 ? 9.5 : 99)).toFixed(1);
+  // Высота, ширина и наклон — от самой подборки: кассеты стоят вразнобой, но не прыгают при перерисовке
+  let k = 7; for (const c of id) k = (k * 31 + c.charCodeAt(0)) % 9973;
+  const a = own ? own.items.map(x => db.items[x]).find(x => x && x.poster) : null;
+  const st = own ? `height:${80 + k % 5 * 3}px;width:${39 + k % 4 * 2}px;transform:rotate(${[0, -2.2, 0, 1.8, 0, 2.6, -1.4][k % 7]}deg);--h:${k * 47 % 360}` : `height:${id ? 82 : 90}px`;
+  return `<button ${attr} class="vhs${own ? '' : ' met'}${on ? ' on' : ''}" style="${on ? st.replace(/width:\d+px;/, '') : st}" aria-label="${esc(name)}, ${n}${tick ? on ? ', фильм здесь' : ', фильма здесь нет' : ''}">${a ? `<img src="${poster(a.poster)}" alt="" onerror="this.remove()">` : ''}<span style="font-size:${size}px">${esc(name)}</span>${tick && on ? `<i class="tick">${ckSvg}</i>` : ''}<em>${n}</em></button>`;
+}
+// Полка в карточке: нажал на кассету — фильм в подборке, ещё раз — убран
+function itemShelf(it) {
+  const id = uid(it.type, it.id);
+  return `<div class="vshelf mine"><div class="folders">${(db.folders || []).map(f => cassette(`data-tofolder="${f.id}"`, f.id, f.name, f, f.items.includes(id), f.items.filter(x => db.items[x]).length, 1)).join('')}<button data-tofolder="new" class="vhs blank" aria-label="Новая подборка"><span>новая</span><em>＋</em></button></div></div>`;
+}
 function folderBar() {
   if (db.hideFolders) return ''; // спрятано в настройках
   const fs = db.folders || [], sel = folderSel[tab];
-  // Размер надписи — по самому длинному слову, чтобы слова не рвались
-  const fs1 = (n, on) => Math.max(8, Math.min(on ? 12.5 : 11.5, (on ? 74 : 56) / (Math.max(...n.split(/\s+/).map(w => w.length)) * .76), n.length > 22 ? 9.5 : 99)).toFixed(1);
   const cas = (id, name, own) => {
-    const l = shownIn(id || null), on = (sel || '') === id;
-    // Высота, ширина и наклон — от самой подборки: кассеты стоят вразнобой, но не прыгают при перерисовке
-    let n = 7; for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 9973;
-    const a = own ? own.items.map(k => db.items[k]).find(x => x && x.poster) : null;
-    const st = own ? `height:${80 + n % 5 * 3}px;width:${39 + n % 4 * 2}px;transform:rotate(${[0, -2.2, 0, 1.8, 0, 2.6, -1.4][n % 7]}deg);--h:${n * 47 % 360}` : `height:${id ? 82 : 90}px`;
-    return `<button data-folder="${id}" class="vhs${own ? '' : ' met'}${on ? ' on' : ''}" style="${on ? st.replace(/width:\d+px;/, '') : st}" aria-label="${esc(name)}, ${l.length}">${a ? `<img src="${poster(a.poster)}" alt="" onerror="this.remove()">` : ''}<span style="font-size:${fs1(name, on)}px">${esc(name)}</span><em>${l.length}</em></button>`
-      + (on && own ? `<button data-folder="edit" class="vpen" aria-label="Изменить подборку">${penSvg}</button>` : '');
+    const on = (sel || '') === id;
+    return cassette(`data-folder="${id}"`, id, name, own, on, shownIn(id || null).length) + (on && own ? `<button data-folder="edit" class="vpen" aria-label="Изменить подборку">${penSvg}</button>` : '');
   };
   return `<div class="vshelf"><div class="folders">${cas('', 'Все')}${fs.length ? cas('none', 'Без подборок') : ''}${fs.map(f => cas(f.id, f.name, f)).join('')}<button data-folder="new" class="vhs blank" aria-label="Новая подборка"><span>новая</span><em>＋</em></button></div><button data-spin class="pult" aria-label="Выбрать случайно"><i class="led"></i><i class="go">${diceSvg}</i><i class="k"><i></i><i></i><i></i><i></i></i></button></div>`;
 }
@@ -1932,7 +1946,7 @@ function renderSheet() {
   let h = `<button class="iconbtn close" id="x" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="hero">${p ? `<i class="bd" style="background-image:url('${esc(p)}')"></i>` : ''}<div class="poster">${p ? `<img src="${p}" alt="" onerror="this.remove()">` : esc(it.title)}<a class="play" href="${trailerUrl(it)}" target="_blank" rel="noopener" aria-label="Трейлер на YouTube"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a></div><h2>${esc(it.title)}</h2><div class="s">${meta}</div>${(st => st ? `<div class="status ${st.c}">${dot(st)}${st.t}</div>` : '')(tvState(it) || movieState(it))}</div>
   <div class="body"><div class="btns"><button data-st="want" class="${it.status === 'want' || it.status === 'watching' ? 'on' : ''}">${it.status === 'watching' ? 'Смотрю' : 'Посмотрю'}</button><button data-st="watched" class="${it.status === 'watched' ? 'on' : ''}">Просмотрено</button></div>`;
-  if (own) h += `<div class="chips folders" style="margin-top:14px">${(db.folders || []).map(f => `<button data-tofolder="${f.id}" class="${f.items.includes(uid(it.type, it.id)) ? 'on' : ''}">${esc(f.name)}</button>`).join('')}<button data-tofolder="new" class="add" aria-label="Новая подборка">＋</button></div>`;
+  if (own) h += itemShelf(it);
   if (it.type === 'tv') {
     h += `<div class="sec">Сезоны</div>`;
     if (!it.seasons) h += `<p class="hint">${loading ? 'Загружаю сезоны…' : !db.key ? 'Сезоны появятся, когда добавишь ключ TMDB в настройках.' : 'Сезоны загрузятся, когда появится интернет.'}</p>`;
@@ -1957,7 +1971,9 @@ function renderSheet() {
   if (it.crew && it.crew.length) h += `<div class="sec">Съёмочная группа</div>${people(it.crew)}`;
   if (loading && it.type === 'movie') h += `<p class="hint" style="margin-top:20px">Загружаю жанры и актёров…</p>`;
   h += `<div class="bottom2"><button class="hide" id="hide">${hiddenMine(it) ? 'Вернуть из спрятанных' : 'Спрятать'}</button><button class="hide sim" id="similar">Похожие</button></div>`;
+  const was = L.el.querySelector('.mine .folders'), wx = was ? was.scrollLeft : 0;
   const y = L.el.scrollTop; L.el.innerHTML = h + '</div>'; L.el.scrollTop = y;
+  const now = L.el.querySelector('.mine .folders'); if (now && wx) now.scrollLeft = wx;
 }
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 function keep(it) {
@@ -2151,10 +2167,10 @@ function layerClick(e, L) {
   if (t.id === 'imp') return $('#file').click();
   if (t.dataset.tofolder) {
     const id = uid(cur.type, cur.id), it = cur;
-    if (t.dataset.tofolder === 'new') { newFolder().then(f => { if (!f) return; f.items.push(id); save(); if (cur === it) renderSheet(); toast(`Добавлено в «${f.name}»`); }); return; }
+    if (t.dataset.tofolder === 'new') { newFolder().then(f => { if (!f) return; f.items.push(id); save(); if (cur === it) { renderSheet(); const q = stack[stack.length - 1].el.querySelector('.mine .folders'); if (q) q.scrollLeft = q.scrollWidth; } toast(`Добавлено в «${f.name}»`); }); return; }
     const f = (db.folders || []).find(x => x.id === t.dataset.tofolder); if (!f) return;
     const i = f.items.indexOf(id); if (i >= 0) f.items.splice(i, 1); else f.items.push(id);
-    save(); renderSheet(); return;
+    save(); renderSheet(); toast(i >= 0 ? `Убрано из «${f.name}»` : `Добавлено в «${f.name}»`); return;
   }
   if (t.id === 'similar') return openSimilar(cur);
   if (t.id === 'hide') {
