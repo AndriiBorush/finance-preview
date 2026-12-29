@@ -96,11 +96,12 @@ function initMap(c, z) {
     if (b && (!s || away(b) <= away(s) + 3)) return onPick('bus', b.properties.p);
     if (s) return onPick('stop', s.properties.i);
     const p = near(q(8, ['poi']).filter(f => f.geometry.type === 'Point')); if (p) return onPick('place', { n: p.properties['name:ru'] || p.properties['name:latin'] || p.properties.name, la: p.geometry.coordinates[1], lo: p.geometry.coordinates[0] });
+    onPick('none');
   });
   // Долгое нажатие — поехать в эту точку
   let hold = null, hp = null;
   const stop = () => { clearTimeout(hold); hold = null; };
-  map.on('touchstart', e => { stop(); held = 0; if (e.points.length > 1) return; hp = e.point; hold = setTimeout(() => { hold = null; held = 1; onPoint(e.lngLat.lat, e.lngLat.lng); }, 550); });
+  map.on('touchstart', e => { stop(); clearTimeout(tapT); tapT = null; held = 0; if (e.points.length > 1) return; hp = e.point; hold = setTimeout(() => { hold = null; held = 1; onPoint(e.lngLat.lat, e.lngLat.lng); }, 550); });
   map.on('touchmove', e => { if (hold && Math.hypot(e.point.x - hp.x, e.point.y - hp.y) > 8) stop(); });
   map.on('touchend', stop); map.on('touchcancel', stop); map.on('dragstart', stop);
   map.on('contextmenu', e => { if (!('ontouchstart' in window)) onPoint(e.lngLat.lat, e.lngLat.lng); });
