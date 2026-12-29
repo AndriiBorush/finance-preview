@@ -22,7 +22,6 @@ svg{display:block}
 #sheet:after{content:"";position:absolute;left:0;right:0;top:100%;height:220px;background:rgba(20,26,37,.97)}
 #sheet.drag{transition:none}
 #grab{flex:none;height:20px;display:grid;place-items:center}
-#grab:after{content:"";width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.2)}
 #hd{flex:none;padding:0 16px}
 #body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px calc(20px + var(--sab));touch-action:pan-y}
 #body::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
@@ -221,7 +220,6 @@ svg{display:block}
 /* Пора действовать: вся карточка яркая */
 #sheet.ride.fill{background:linear-gradient(160deg,hsl(var(--h) 82% 70%),hsl(var(--h) 72% 56%))}
 #sheet.ride.fill:after{background:hsl(var(--h) 72% 56%)}
-.fill #grab:after{background:rgba(0,0,0,.25)}
 .fill .st,.fill .bg,.fill .rs3,.fill .rs3 .k,.fill .by small,.fill .tk b,.fill .tk svg{color:#0a0f16}
 .fill .rs1 .rb{background:rgba(0,0,0,.14);color:#0a0f16}
 .fill .num.x{background:#0a0f16;color:#fff}

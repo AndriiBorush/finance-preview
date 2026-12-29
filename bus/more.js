@@ -64,7 +64,7 @@ function homeV() {
 function routesV() {
   const run = new Set(buses.filter(b => !b.park).map(b => b.r)), now = nowMin();
   const works = r => run.has(r) || r.dirs.some(d => d.dep.some(t => t >= now - 1 && t < now + 90));
-  return [head('Маршруты', ''), `<div class="grid">${D.routes.map(r => `<button data-route="${r.i}"${works(r) ? '' : ' class="off"'} aria-label="Маршрут ${esc(r.ref)}">${num(r)}</button>`).join('')}</div>`];
+  return ['', `<div class="grid">${D.routes.map(r => `<button data-route="${r.i}"${works(r) ? '' : ' class="off"'} aria-label="Маршрут ${esc(r.ref)}">${num(r)}</button>`).join('')}</div>`];
 }
 
 // ---------- Добавить или изменить место ----------

@@ -1,6 +1,6 @@
 // Экран приложения: панель, поиск, табло, маршрут, поездка
 // Версия — называть Андрею перед каждой публикацией
-const VERSION = '3.6';
+const VERSION = '3.7';
 // Пробная ссылка живёт рядом с другими приложениями — у неё своя память
 const PREVIEW = true;
 // Тренировочная ссылка: место и автобусы ненастоящие, чтобы пробовать приложение не в Батуми
@@ -55,7 +55,7 @@ function setLabel(pt0, label) {
 }
 
 // ---------- Экраны ----------
-const head = (h, sub, btns = '', lead = '') => `<div class="top">${back.length ? `<button class="rb" data-back aria-label="Назад">${ICON.back}</button>` : ''}${lead}<div class="tt"><h1>${h}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${btns}<button class="rb" data-x aria-label="Закрыть">${ICON.x}</button></div>`;
+const head = (h, sub, btns = '', lead = '') => `<div class="top">${back.length ? `<button class="rb" data-back aria-label="Назад">${ICON.back}</button>` : ''}${lead}<div class="tt"><h1>${h}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${btns}</div>`;
 const clock = m => hhmm(nowMin() + m);
 function timeCell(l) {
   const a = l[0], rest = l.slice(1, 3).map(x => x.live || x.m < 60 ? Math.round(x.m) + (x.live ? '' : '*') : clock(x.m));
@@ -156,7 +156,7 @@ function steps(o, tm) {
 }
 function setV() {
   const row = (p, l) => { const i = p ? S.places.indexOf(p) : -1, on = l ? tileOn(l) : !p.off; return `<div class="tg"><button class="it" ${p ? `data-edit="${i}"` : `data-set="${l}"`}><span class="ic gold">${p ? iconOf(p) : kindIcon(l)}</span><span class="i"><b>${esc(l || p.label || p.n)}</b><span class="s${p ? ' nm' : ''}">${p ? esc(p.n) : 'Указать адрес'}</span></span></button><button class="sw${on ? ' on' : ''}" ${l ? `data-tile="${l}"` : `data-off="${i}"`} role="switch" aria-checked="${on}" aria-label="На главной"></button></div>`; };
-  return [head('Настройки', ''), `<div class="lbl">Мои места на главной</div><div class="brd">${row(place('Дом'), 'Дом')}${row(place('Работа'), 'Работа')}${S.places.filter(p => p.label !== 'Дом' && p.label !== 'Работа').map(p => row(p)).join('')}<button class="it" data-add style="border-top:1px solid var(--line)"><span class="ic">${G('<path d="M12 5v14M5 12h14"/>')}</span><span class="i"><b>Добавить</b></span></button></div><div class="lbl">Язык</div><div class="seg" style="--h:38"><button data-lang="ru" class="nm${S.lang !== 'uk' ? ' on' : ''}">Русский</button><button data-lang="uk" class="nm${S.lang === 'uk' ? ' on' : ''}">Українська</button></div><div class="lbl">Копия избранного</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
+  return ['', `<div class="lbl">Мои места на главной</div><div class="brd">${row(place('Дом'), 'Дом')}${row(place('Работа'), 'Работа')}${S.places.filter(p => p.label !== 'Дом' && p.label !== 'Работа').map(p => row(p)).join('')}<button class="it" data-add style="border-top:1px solid var(--line)"><span class="ic">${G('<path d="M12 5v14M5 12h14"/>')}</span><span class="i"><b>Добавить</b></span></button></div><div class="lbl">Язык</div><div class="seg" style="--h:38"><button data-lang="ru" class="nm${S.lang !== 'uk' ? ' on' : ''}">Русский</button><button data-lang="uk" class="nm${S.lang === 'uk' ? ' on' : ''}">Українська</button></div><div class="lbl">Копия избранного</div><div class="acts"><button class="act" id="bk">Скопировать</button><button class="act" id="rs">Восстановить</button></div><input class="field" id="bkt" placeholder="Вставь сюда копию"><div class="nt">Автобусы и расписание — с сервера перевозчика Батуми. Соглашения с ним нет, поэтому он может перестать отвечать, тогда останется расписание. Карта и адреса — OpenStreetMap.<br><br>Данные от ${D.v.split('-').reverse().join('.')} · Bus, версия ${VERSION}${PREVIEW ? ' (пробная)' : ''}</div>`];
 }
 const V = { home: homeV, stop: stopV, route: routeV, trip: tripV, set: setV, routes: routesV, edit: editV, ride: rideV };
 
@@ -183,7 +183,7 @@ const typing = () => /INPUT/.test(document.activeElement?.tagName || '') && $('s
 const refresh = () => { if (!drag && !typing() && D && view.k !== 'edit') render(); };
 function go(v, push = true) { if (push && view.k !== 'home') { view.det = det; back.push(view); } if (back.length > 12) back.shift(); view = v; det = v.det || 'mid'; open(); }
 function goBack() { view = back.pop() || { k: 'home' }; det = view.det || 'mid'; open(true); }
-const closeV = () => { back = []; view = { k: 'home' }; det = 'mid'; open(); };
+const closeV = () => { mapPick = null; back = []; view = { k: 'home' }; det = 'mid'; open(); };
 function open(isBack) {
   if (R && view.k !== 'ride') stopRide();
   render(false); draw();
@@ -278,7 +278,7 @@ async function poll() {
 
 // ---------- Поиск ----------
 let fromS = null, P = null, web = {}, webT = null, sel0 = null;
-const loadP = () => P || (P = fetch('places.json?v=3.6-0230').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
+const loadP = () => P || (P = fetch('places.json?v=3.7-1022').then(r => r.json()).then(j => { buildIndex(j); if ($('search').classList.contains('on')) results(); }).catch(() => { P = null; }));
 function openSearch(what) {
   // what: 'to' — куда, 'from' — откуда, 'Дом'/'Работа' — сохранить место
   fromS = null; sel0 = what; $('search').classList.add('on'); $('q').value = ''; $('q').placeholder = what === 'from' ? 'Откуда едем?' : what === 'to' ? 'Куда едем?' : what === 'me' ? 'Где ты сейчас?' : `${what}: адрес или место`;
@@ -370,9 +370,21 @@ function locate(fly) {
 }
 
 // ---------- Нажатия ----------
+let tapT = null;
 onPick = (k, v) => {
   // В пути случайное нажатие на карту не должно обрывать поездку
   if (R) return;
+  clearTimeout(tapT); const twice = tapT; tapT = null;
+  if (typing()) return document.activeElement.blur();
+  // Списки и настройки закрывает нажатие в любом месте карты; остановку, маршрут и поездку — в пустом
+  const list = ['routes', 'set', 'edit'].includes(view.k), empty = k === 'none' || k === 'place' && view.k !== 'home' && !(view.k === 'trip' && !view.from);
+  if (mapPick && view.k !== 'home' && (list || empty)) return toast('Нажми и подержи палец на карте');
+  if (list) return closeV();
+  if (empty) {
+    // Двойное нажатие — это приближение карты, а не закрытие
+    if (view.k !== 'home' && !twice) tapT = setTimeout(() => { tapT = null; if (!R) closeV(); }, 320);
+    return;
+  }
   if (k === 'bus') { const b = buses.find(x => x.p === v); if (b) { const r = { k: 'route', r: b.r.i, d: b.d.i, p: b.p }; go(r, !(view.k === 'route' && view.r === b.r.i)); } }
   if (k === 'stop') { if (!(view.k === 'stop' && view.s === v)) go({ k: 'stop', s: v }, view.k !== 'stop'); }
   if (k === 'place') { if (view.k === 'trip' && !view.from) { view.from = v; return open(); } trip(v); }
@@ -497,8 +509,8 @@ function endDrag() {
   // Быстрый взмах — на ступень дальше, медленно — к ближайшей высоте
   let d = ord.reduce((a, k) => Math.abs(z[k] - h) < Math.abs(z[a] - h) ? k : a, 'mid');
   if (Math.abs(v) > .45) { const lst = ord.filter(k => v > 0 ? z[k] < g.h - 4 : z[k] > g.h + 4); d = v > 0 ? lst[lst.length - 1] || 'min' : lst[0] || 'full'; }
-  // Табло и настройки, опущенные до конца, закрываются
-  if (d === 'min' && g.dy > 0 && (view.k === 'stop' || view.k === 'set')) return closeV();
+  // Опущенная до конца панель закрывается; поездка и маршрут сначала сворачиваются, чтобы видеть карту
+  if (d === 'min' && g.dy > 0 && view.k !== 'ride' && (!['trip', 'route'].includes(view.k) || g.h <= z.min + 4)) return closeV();
   setDet(d);
 }
 sh.addEventListener('touchend', endDrag); sh.addEventListener('touchcancel', endDrag);
@@ -511,7 +523,7 @@ window.addEventListener('resize', () => { if (D && !typing()) setDet(det); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); locate(); } });
 
 let onReady = () => { draw(); moveBuses(); loop(0); if (view.k !== 'home') aim(); };
-fetch('data.json?v=3.6-0230').then(r => r.json()).then(d => {
+fetch('data.json?v=3.7-1022').then(r => r.json()).then(d => {
   prepare(d); migrate();
   // Ночью автобусов нет — на тренировке часы тогда идут с 13:00
   if (DEMO) { sim = 1; $('demo').hidden = false; const n = nowMin(); if (n < 450 || n > 1200) shift = 780 - n; }
