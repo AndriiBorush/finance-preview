@@ -2004,7 +2004,7 @@ function renderSheet() {
   let h = `<button class="iconbtn close" id="x" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="hero">${p ? `<i class="bd" style="background-image:url('${esc(p)}')"></i>` : ''}<div class="poster">${p ? `<img src="${p}" alt="" onerror="this.remove()">` : esc(it.title)}<a class="play" href="${trailerUrl(it)}" target="_blank" rel="noopener" aria-label="Трейлер на YouTube"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a></div><h2>${esc(it.title)}</h2><div class="s">${meta}</div>${(st => st ? `<div class="status ${st.c}">${dot(st)}${st.t}</div>` : '')(tvState(it) || movieState(it))}</div>
   <div class="body"><div class="btns"><button data-st="want" class="${it.status === 'want' || it.status === 'watching' ? 'on' : ''}">${it.status === 'watching' ? 'Смотрю' : 'Посмотрю'}</button><button data-st="watched" class="${it.status === 'watched' ? 'on' : ''}">Просмотрено</button></div>`;
-  if (own && !db.hideCardShelf) h += itemShelf(it); // прячется в настройках, сами подборки не меняются
+  if (own && !db.hideFolders && !db.hideCardShelf) h += itemShelf(it); // прячется в настройках, сами подборки не меняются
   if (it.type === 'tv') {
     h += `<div class="sec">Сезоны</div>`;
     if (!it.seasons) h += `<p class="hint">${loading ? 'Загружаю сезоны…' : !db.key ? 'Сезоны появятся, когда добавишь ключ TMDB в настройках.' : 'Сезоны загрузятся, когда появится интернет.'}</p>`;
@@ -2175,10 +2175,10 @@ async function openSettings() {
   L.el.innerHTML = `<button class="iconbtn close" id="x" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="body" style="padding-top:calc(env(safe-area-inset-top) + 64px)"><h2 class="seth">Настройки</h2>${statsHtml()}
   <h3 class="sech">На главной</h3>
-  <div class="set">${setSw('data-show="hideFolders"', !db.hideFolders, 'shelf', 'Полка с подборками')}${setSw('data-show="hideAir"', !db.hideAir, 'live', 'Кнопки «Идёт» и «Закончен»', 'Над списком сериалов')}
+  <div class="set">${setSw('data-show="hideFolders"', !db.hideFolders, 'shelf', 'Полка с подборками', 'На главной и в карточках')}${setSw('data-show="hideAir"', !db.hideAir, 'live', 'Кнопки «Идёт» и «Закончен»', 'Над списком сериалов')}
   <div class="srow col2">${setIc('sort')}<span>Первыми в «Сериалах»</span><div class="pair"><button data-order="0" class="${db.watchingFirst ? '' : 'on'}">Хочу посмотреть</button><button data-order="1" class="${db.watchingFirst ? 'on' : ''}">Начал смотреть</button></div></div></div>
   <h3 class="sech">В карточке фильма</h3>
-  <div class="set">${setSw('data-show="hideCardShelf"', !db.hideCardShelf, 'shelf', 'Полка с подборками', 'Если выключить, фильмы останутся в подборках')}${setSw('data-allstud="1"', db.allStudios, 'studio', 'Все студии', 'Если выключить, видна только главная')}</div>
+  <div class="set">${setSw('data-allstud="1"', db.allStudios, 'studio', 'Все студии', 'Если выключить, видна только главная')}${setSw(`data-show="hideCardShelf"${db.hideFolders ? ' style="display:none"' : ''}`, !db.hideCardShelf, 'shelf', 'Полка в карточке', 'Если выключить, останется только на главной')}</div>
   <h3 class="sech">Не показывать</h3>
   <div class="set"><details class="ctry" data-d="g"><summary>${setIc('genre')}<span>Жанры<small data-gensum>${genSum()}</small></span>${chev}</summary><div class="chips genres">${GENRES.map(g => `<button data-genre="${g.k}" class="${(db.offGenres || []).includes(g.k) ? 'on' : ''}">${g.t}</button>`).join('')}</div></details>
   <details class="ctry" data-d="c"><summary>${setIc('globe')}<span>Страны<small data-ctrysum>${ctrySum()}</small></span>${chev}</summary><div class="ctrylist">${COUNTRIES.map(([k, f, t]) => `<button data-ctry="${k}" class="${(db.offLangs || []).includes(k) ? 'on' : ''}"><span class="fl">${f}</span><span class="nm">${t}</span><span class="ck"></span></button>`).join('')}</div></details>
@@ -2265,7 +2265,10 @@ function layerClick(e, L) {
     }); return;
   }
   if (t.dataset.order) { db.watchingFirst = t.dataset.order === '1'; save(); t.parentNode.querySelectorAll('[data-order]').forEach(b => b.classList.toggle('on', b === t)); refreshMain(); return; }
-  if (t.dataset.show) { const k = t.dataset.show; db[k] = !db[k]; save(); t.classList.toggle('on', !db[k]); t.setAttribute('aria-checked', !db[k]); t.querySelector('.sw').classList.toggle('on', !db[k]); refreshMain(); return; }
+  if (t.dataset.show) { const k = t.dataset.show; db[k] = !db[k]; save(); t.classList.toggle('on', !db[k]); t.setAttribute('aria-checked', !db[k]); t.querySelector('.sw').classList.toggle('on', !db[k]);
+    // Общий выключатель убирает полку везде — отдельный для карточки тогда не нужен
+    if (k === 'hideFolders') t.closest('.layer').querySelector('[data-show=hideCardShelf]').style.display = db.hideFolders ? 'none' : '';
+    refreshMain(); return; }
   if (t.dataset.allstud) { db.allStudios = !db.allStudios; save(); t.setAttribute('aria-checked', !!db.allStudios); t.querySelector('.sw').classList.toggle('on', db.allStudios); return; }
   if (t.dataset.ctry) { const k = t.dataset.ctry, off = db.offLangs = db.offLangs || [], i = off.indexOf(k); if (i >= 0) off.splice(i, 1); else off.push(k); save(); results = null; colMix = {}; t.classList.toggle('on'); t.closest('details').querySelector('[data-ctrysum]').textContent = ctrySum(); return; }
   if (t.dataset.genre) { const k = t.dataset.genre, off = db.offGenres = db.offGenres || [], i = off.indexOf(k); if (i >= 0) off.splice(i, 1); else off.push(k); save(); results = null; t.classList.toggle('on'); t.closest('details').querySelector('[data-gensum]').textContent = genSum(); return; }
