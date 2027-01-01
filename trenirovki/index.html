@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки проба">
 <meta name="theme-color" content="#0b0d12">
-<link rel="manifest" href="manifest.webmanifest?v=19"><meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=19">
+<link rel="manifest" href="manifest.webmanifest?v=20"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=20">
 <title>Тренировки проба</title>
 <style>
 :root{--bg:#0b0d12;--card:#12151c;--card2:#181c25;--line:#1f232d;--text:#eef0f4;--muted:#8a909c;--gold:#d6b48a;--orange:#f0a35e;--green:#4cc38a;--red:#e5484d;--blue:#7aa2f7}
@@ -463,6 +463,43 @@ button.sl:active{background:rgba(255,255,255,.045)}
 .rseg{display:grid;grid-template-columns:repeat(6,1fr);margin:2px 14px 14px;padding:3px;border-radius:14px;background:rgba(0,0,0,.3)}
 .rseg button{height:38px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .rseg button.on{background:linear-gradient(150deg,#f4d6ac,#cf9f69);color:#191309}
+/* Переключатель с торсами */
+.seg{height:58px;border-radius:19px}
+.seg button,.seg button.on,.seg.many button,.seg.many button.on{position:relative;height:50px;padding:0;border-radius:15px;overflow:hidden}
+.seg button.on{background:#343947}
+.torso{position:absolute;left:50%;top:2px;height:57px;transform:translateX(-50%);pointer-events:none}
+.seg button:not(.on) .torso,.seg button:not(.on) .ti{filter:saturate(.75) brightness(.55)}
+/* четыре тренировки: места мало, показываем сам торс, рука уходит за край */
+.seg.many .torso.B{transform:translateX(-30%)}
+.ti{display:grid;place-items:center;color:var(--gold)}.ti svg{width:26px;height:26px;margin:0}
+.chip{display:block;position:relative;width:104px;height:50px;border-radius:15px;overflow:hidden;background:#262b37}
+main,.pv main{padding-top:calc(env(safe-area-inset-top) + 100px)}
+body[data-scr=hist] main{padding-top:calc(env(safe-area-inset-top) + 88px)}
+/* Маршрут */
+#list.route{display:block;position:relative}
+#list.route svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#list.route .grip svg{position:static;width:13px;height:13px}
+#list.route path{fill:none;stroke-linecap:round}
+#list.route .a{stroke:#434a59;stroke-width:3;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
+#list.route .g{stroke:var(--gold);stroke-width:4;vector-effect:non-scaling-stroke}
+#list.route .row{display:block;position:absolute;left:0;right:0;height:114px;min-height:0;padding:0;margin:0;border-radius:24px;background:none;opacity:1}
+#list.route .row.drag{background:rgba(32,36,47,.94)}
+#list.route .th{position:absolute;top:9px;width:120px;height:96px;background:none;border-radius:0;object-fit:contain}
+#list.route .l .th{left:0}#list.route .r .th{right:0}
+#list.route .tx{position:absolute;top:0;bottom:0;min-height:0;padding:0;display:flex;flex-direction:column;justify-content:center}
+#list.route .l .tx{left:calc(var(--x) + 28px);right:0}
+#list.route .r .tx{left:0;right:calc(100% - var(--x) + 28px);text-align:right;align-items:flex-end}
+#list.route .nm{font-size:16px;line-height:1.18;overflow-wrap:break-word}
+#list.route .segs{position:static;width:92px;margin-top:10px}
+#list.route .grip{position:absolute;left:var(--x);top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center}
+#list.route .grip b{width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2.5px solid #5d6575;background:var(--bg);display:grid;place-items:center}
+#list.route .done .th,#list.route .done .tx,#list.route .skip .th,#list.route .skip .tx{opacity:.42}
+#list.route .done .grip b{width:22px;height:22px;border:0;background:var(--gold);color:#191309}
+#list.route .skip .grip b{width:14px;height:14px}
+#list.route .cur .nm{font-size:18.5px;font-weight:700}
+#list.route .cur .th{top:-1px;width:142px;height:114px}
+#list.route .l.cur .th{left:-10px}#list.route .r.cur .th{right:-10px}
+#list.route .cur .grip b{width:28px;height:28px;border:4px solid #ff9f43;background:radial-gradient(circle,#ff9f43 5px,var(--bg) 6px);box-shadow:0 0 0 10px rgba(255,159,67,.16)}
 </style>
 </head>
 <body>
@@ -478,6 +515,7 @@ button.sl:active{background:rgba(255,255,255,.045)}
 <div class="toast" id="toast"></div>
 <script src="man.js"></script>
 <script src="pics.js"></script>
+<script src="torso.js"></script>
 <script src="figs.js"></script>
 <script src="report.js"></script>
 <script>
@@ -485,7 +523,7 @@ button.sl:active{background:rgba(255,255,255,.045)}
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 19;
+const VERSION = 20;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -611,6 +649,7 @@ let toastT;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
 function figPic(ex, cls = '') { return `<img alt="" class="${cls}" src="${FIG.pic(ex.id)}">`; }
 const ICON = {
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7" cy="5" r="2.300"/><circle cx="17" cy="19" r="2.300"/><path d="M7 7.500c0 5.500 10 3.500 10 9"/></svg>',
   mix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.2c1.6 0 3 .8 3.9 2.1l3.8 5.8A4.7 4.7 0 0 0 17.800 17H21M3 17h3.200c1.600 0 3-.8 3.900-2.100M13.900 9.100A4.700 4.700 0 0 1 17.800 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.200" height="14" rx="1.500"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.500"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
@@ -964,21 +1003,49 @@ document.querySelectorAll('nav [data-tab]').forEach(b => b.onclick = () => {
   tab = b.dataset.tab; render(); window.scrollTo(0, 0);
 });
 
+// тренировка картинкой: торс с рабочими мышцами, у турника и гири — значок
+const typePic = t => TORSO[t] ? `<img class="torso ${t}" alt="" src="${TORSO[t]}">` : `<span class="ti">${t === 'C' ? ICON.bars : KB_ICON}</span>`;
+
+// ---------- вид «Маршрут» ----------
+// упражнения — точки на одном пути; за точку можно перетащить. L: [{ id, item }], item есть только во время тренировки
+const RT_H = 114, RT_X = [50, 57, 46, 57, 45, 54];
+function routeHtml(L) {
+  const full = it => it.sets.length > 0 && it.sets.every(s => s.done), got = it => doneSets(it).length > 0;
+  const act = !!(L[0] && L[0].item), X = i => RT_X[i % RT_X.length], Y = i => i * RT_H + RT_H / 2;
+  let cur = -1, k = 0;
+  if (act) {
+    cur = L.findIndex(x => !x.item.skip && got(x.item) && !full(x.item));
+    if (cur < 0) cur = L.findIndex(x => !x.item.skip && !full(x.item));
+    // пройденный путь — до первого несделанного
+    while (k < L.length && (full(L[k].item) || L[k].item.skip)) k++;
+  }
+  const path = (a, b) => { let d = `M${X(a)} ${Y(a)}`; for (let i = a + 1; i <= b; i++) d += `C${X(i - 1)} ${Y(i - 1) + RT_H / 2} ${X(i)} ${Y(i) - RT_H / 2} ${X(i)} ${Y(i)}`; return d; };
+  const last = L.length - 1, gold = act && k ? Math.min(k, last) : 0;
+  return `<div class="list route" id="list" style="height:${L.length * RT_H}px">` +
+    (last > 0 ? `<svg viewBox="0 0 100 ${L.length * RT_H}" preserveAspectRatio="none"><path class="a" d="${path(0, last)}"/>${gold ? `<path class="g" d="${path(0, gold)}"/>` : ''}</svg>` : '') +
+    L.map((x, i) => {
+      const ex = EXM[x.id], it = x.item, all = it && full(it), c = i === cur, sk = it && it.skip;
+      return `<div class="row ${i % 2 ? 'r' : 'l'} ${all ? 'done' : ''} ${sk ? 'skip' : ''} ${c ? 'cur' : ''}" data-i="${i}" style="top:${i * RT_H}px;--x:${X(i)}%">${figPic(ex, 'th')}<div class="tx"><div class="nm">${nm(ex)}</div>${it && !sk && !all && (c || got(it)) ? `<div class="segs">${it.sets.map(s => `<i class="${s.done ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div><div class="grip"><b>${all ? ICON.check : ''}</b></div></div>`;
+    }).join('') + `</div>`;
+}
+
 function renderWorkout() {
   const a = db.active;
   const main = $('#main');
   if (a) {
     const ps = !!a.pausedAt;
-    $('#ttl').textContent = ps ? 'Пауза' : TYPE_NAME[a.type];
+    if (ps) $('#ttl').textContent = 'Пауза';
+    else if (TORSO[a.type]) $('#ttl').innerHTML = `<span class="chip" role="img" aria-label="${TYPE_NAME[a.type]}">${typePic(a.type)}</span>`;
+    else $('#ttl').textContent = TYPE_NAME[a.type];
     $('#hr').innerHTML = `<button class="iconbtn" id="mix" aria-label="Перемешать упражнения">${ICON.mix}</button><button class="clockb ${ps ? 'ps' : ''}" id="pause" aria-label="${ps ? 'Продолжить' : 'Пауза'}">${ps ? ICON.play : ICON.pause}<span id="clock">${fmtClock(worked(a) / 1000)}</span></button>`;
     $('#mix').onclick = mixActive;
     $('#pause').onclick = ps ? resumeWorkout : pauseWorkout;
-    main.innerHTML = `<div class="list" id="list">` +
+    main.innerHTML = (db.route ? routeHtml(a.items.map(it => ({ id: it.id, item: it }))) : `<div class="list" id="list">` +
       a.items.map((it, i) => {
         const ex = EXM[it.id];
         const all = doneSets(it).length && doneSets(it).length === it.sets.length;
         return `<div class="row ${it.skip ? 'skip' : ''} ${all ? 'done' : ''}" data-i="${i}">${figPic(ex, 'th')}<div class="tx"><div class="nm">${nm(ex)}</div>${it.skip ? '<div class="sb">Пропущено</div>' : `<div class="segs">${it.sets.map(x => `<i class="${x.done ? 'on' : ''}"></i>`).join('')}</div>`}</div><button class="pill ${it.skip ? 'on' : ''}" data-skip="${i}">${it.skip ? 'Вернуть' : 'Пропуск'}</button><div class="grip">${ICON.grip}</div></div>`;
-      }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>`;
+      }).join('') + `</div>`) + `<button class="add" id="addEx">＋ Добавить упражнение</button>`;
     main.querySelectorAll('[data-skip]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       const it = a.items[+b.dataset.skip];
@@ -993,12 +1060,12 @@ function renderWorkout() {
   $('#gear').onclick = openSettings;
   const type = curType(), T = shown();
   let html = '';
-  $('#sg').innerHTML = `<div class="seg${T.length > 2 ? ' many' : ''}">${T.map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}"><b>${T.length > 2 ? TYPE_SHORT[t] : TYPE_NAME[t]}</b></button>`).join('')}</div>`;
+  $('#sg').innerHTML = `<div class="seg${T.length > 2 ? ' many' : ''}">${T.map(t => `<button data-t="${t}" class="${t === type ? 'on' : ''}" aria-label="${TYPE_NAME[t]}">${typePic(t)}</button>`).join('')}</div>`;
   const order = orderOf(type);
-  html += `<div class="list" id="list">` + order.map((id, i) => {
+  html += (db.route ? routeHtml(order.map(id => ({ id }))) : `<div class="list" id="list">` + order.map((id, i) => {
     const ex = EXM[id];
     return `<div class="row" data-i="${i}">${figPic(ex, 'th')}<div class="tx"><div class="nm">${nm(ex)}</div></div><div class="grip">${ICON.grip}</div></div>`;
-  }).join('') + `</div><button class="add" id="addEx">＋ Добавить упражнение</button>${db.mix[type] ? MINE : ''}`;
+  }).join('') + `</div>`) + `<button class="add" id="addEx">＋ Добавить упражнение</button>${db.mix[type] ? MINE : ''}`;
   main.innerHTML = html;
   document.querySelectorAll('#sg button').forEach(b => b.onclick = () => { choose = b.dataset.t; render(); });
   // порядок перемешан — перетаскивание меняет только его, свой порядок остаётся
@@ -1019,7 +1086,8 @@ function bindRows(arr, onTap, onReorder) {
       e.preventDefault();
       y0 = e.clientY; idx = +row.dataset.i; target = idx;
       rows = [...list.querySelectorAll('.row')];
-      h = row.offsetHeight + 10;
+      // шаг между строками одинаковый и в списке, и в маршруте
+      h = rows.length > 1 && $('#list').classList.contains('route') ? RT_H : row.offsetHeight + 10;
       row.classList.add('drag');
       grip.setPointerCapture(e.pointerId);
     });
@@ -1473,6 +1541,8 @@ function openSettings() {
       <div class="sg"><div class="sl rs">${ic(ICON.rest, '#c98a4b')}<span>Таймер</span><b>${fmtClock(db.rest)}</b></div>
         <div class="rseg">${[45, 60, 90, 120, 150, 180].map(s => `<button data-s="${s}" class="${db.rest === s ? 'on' : ''}">${fmtClock(s)}</button>`).join('')}</div>
         ${line('snd', ICON.bell, '#c2565b', 'Проверить сигнал', 'В беззвучном режиме его не слышно')}</div>
+      <h3>Вид</h3>
+      <div class="sg"><button class="sl sw ${db.route ? 'on' : ''}" id="rt" role="switch" aria-checked="${!!db.route}">${ic(ICON.route, '#c98a4b')}<span>Маршрут<small>Упражнения точками на пути</small></span><i></i></button></div>
       <h3>Тренировки</h3>
       <div class="sg">${['C', 'D'].map(t => `<button class="sl sw ${db.extra[t] ? 'on' : ''}" data-x="${t}" role="switch" aria-checked="${!!db.extra[t]}">${ic(t === 'C' ? ICON.bars : KB_ICON.replace(/#e0bb8c/g, '#fff'), t === 'C' ? '#3b9a6d' : '#8a67ab')}<span>${TYPE_NAME[t]}</span><i></i></button>`).join('')}
         ${line('rp', ICON.back, '#5b6373', 'Вернуть упражнения', 'Список и порядок, как в начале')}</div>
@@ -1482,6 +1552,7 @@ function openSettings() {
       <div class="ver">Тренировки · версия ${VERSION}</div>`;
     sh.bd.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { db.rest = +b.dataset.s; save(); sh.refresh(); });
     sh.bd.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const t = b.dataset.x; db.extra[t] = !db.extra[t]; if (!db.extra[t] && choose === t) choose = null; save(); sh.refresh(); });
+    sh.bd.querySelector('#rt').onclick = () => { db.route = !db.route; save(); sh.refresh(); };
     sh.bd.querySelector('#snd').onclick = () => { try { unlockAudio(); playNow(); } catch (e) { toast('Звук не включился'); } };
     sh.bd.querySelector('#bk').onclick = backup;
     sh.bd.querySelector('#rsb').onclick = () => sh.bd.querySelector('#rsf').click();
