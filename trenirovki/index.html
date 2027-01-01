@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки проба">
 <meta name="theme-color" content="#0b0d12">
-<link rel="manifest" href="manifest.webmanifest?v=21"><meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=22"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=22">
 <title>Тренировки проба</title>
 <style>
 :root{--bg:#0b0d12;--card:#12151c;--card2:#181c25;--line:#1f232d;--text:#eef0f4;--muted:#8a909c;--gold:#d6b48a;--orange:#f0a35e;--green:#4cc38a;--red:#e5484d;--blue:#7aa2f7}
@@ -477,9 +477,9 @@ main,.pv main{padding-top:calc(env(safe-area-inset-top) + 100px)}
 body[data-scr=hist] main{padding-top:calc(env(safe-area-inset-top) + 88px)}
 /* Маршрут */
 #list.route{display:block;position:relative}
-#list.route svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#list.route>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #list.route .grip svg{position:static;width:13px;height:13px}
-#list.route path{fill:none;stroke-linecap:round}
+#list.route>svg path{fill:none;stroke-linecap:round}
 #list.route .a{stroke:#434a59;stroke-width:3;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
 #list.route .g{stroke:var(--gold);stroke-width:4;vector-effect:non-scaling-stroke}
 #list.route .row{display:block;position:absolute;left:0;right:0;height:114px;min-height:0;padding:0;margin:0;border-radius:24px;background:none;opacity:1}
@@ -560,7 +560,7 @@ body.paused[data-scr=work] .hall{opacity:.5}
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 21;
+const VERSION = 22;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
