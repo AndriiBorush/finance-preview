@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки проба">
 <meta name="theme-color" content="#0b0d12">
-<link rel="manifest" href="manifest.webmanifest?v=24"><meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=25"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" sizes="180x180" href="https://andriiborush.github.io/finance-preview/trenirovki/icon-180.png?v=25">
 <title>Тренировки проба</title>
 <style>
 :root{--bg:#0b0d12;--card:#12151c;--card2:#181c25;--line:#1f232d;--text:#eef0f4;--muted:#8a909c;--gold:#d6b48a;--orange:#f0a35e;--green:#4cc38a;--red:#e5484d;--blue:#7aa2f7}
@@ -517,7 +517,7 @@ body.resting .toast{bottom:calc(var(--isl) + 148px)}
 .scene{position:relative;height:clamp(230px,calc(100lvh - 470px),390px);}
 .beam{position:absolute;left:0;top:-10px;width:100%;height:calc(100% + 10px);overflow:visible;pointer-events:none;filter:blur(5px)}
 /* Неоновая NEXT: в луче, под тренировкой, которая сейчас на очереди */
-.neon{position:absolute;top:5px;width:72px;height:28px;margin-left:-36px;overflow:visible;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #ff8a1f) drop-shadow(0 0 12px rgba(255,125,20,.75))}
+.neon{position:absolute;top:1px;width:36px;height:12.6px;margin-left:-18px;overflow:visible;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #ff8a1f) drop-shadow(0 0 5px rgba(255,125,20,.6))}
 .seg.lit button.on{box-shadow:0 5px 22px rgba(244,200,140,.28)}
 .floor{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(#232834,#0b0d12)}
 .track{position:absolute;inset:0;display:flex;align-items:flex-end;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;padding:0 19vw}
@@ -558,7 +558,7 @@ body.paused[data-scr=work] .hall{opacity:.5}
 const PREVIEW = true;
 const KEY = PREVIEW ? 'trenirovki-preview-data' : 'trenirovki-data';
 const PHOTO_DB = PREVIEW ? 'trenirovki-preview-photos' : 'trenirovki-photos';
-const VERSION = 24;
+const VERSION = 25;
 const EXM = Object.fromEntries(FIG.EX.map(e => [e.id, e]));
 const DEFAULT_PROG = {
   A: ['bench', 'incline', 'pecdeck', 'dbpress', 'lateral', 'pushdown', 'ohext', 'crunch'],
@@ -612,7 +612,11 @@ const TYPE_COLOR = { A: '#d6b48a', B: '#7aa2f7', C: '#4cc38a', D: '#b48ad6' };
 const TYPES = ['A', 'B', 'C', 'D'];
 // Какие тренировки показывать: две основные всегда, турник и гиря включаются в настройках
 const shown = () => TYPES.filter(t => t < 'C' || (db.extra && db.extra[t]));
-const curType = () => shown().includes(choose) ? choose : db.next;
+// Очередь «грудь — спина» и надпись NEXT — только тем, кто ходит в зал: в последних шести тренировках есть хоть одна из основных.
+// Кто занимается лишь с гирей или на турнике, очереди не видит, у него открывается его последняя тренировка
+const inGym = () => { const L = db.sessions.slice(-6); return L.length ? L.some(s => s.type < 'C') : !shown().some(t => t > 'B'); };
+const dueType = () => { const l = db.sessions[db.sessions.length - 1]; return !inGym() && l && shown().includes(l.type) ? l.type : db.next; };
+const curType = () => shown().includes(choose) ? choose : dueType();
 // Что показать в подписях календаря: включённые и те, что уже есть в истории
 const usedTypes = L => TYPES.filter(t => shown().includes(t) || L.some(s => s.type === t));
 // Значок гири; цвета и размер прописаны явно, чтобы он попадал и в отчёт
@@ -1101,7 +1105,7 @@ function aimBeam() {
   const old = sc.querySelector('.neon'); if (old) old.remove();
   if (!seg) return;
   seg.classList.add('lit');
-  if (src.dataset.t === db.next) sc.insertAdjacentHTML('beforeend', `<svg class="neon" style="left:${a}px" viewBox="0 0 80 28" role="img" aria-label="Сейчас на очереди"><path d="${NEXT_D}" stroke="#ff8a1f" stroke-width="4"/><path d="${NEXT_D}" stroke="#ffe9cc" stroke-width="1.5"/></svg>`);
+  if (inGym() && src.dataset.t === db.next) sc.insertAdjacentHTML('beforeend', `<svg class="neon" style="left:${a}px" viewBox="0 0 80 28" role="img" aria-label="Сейчас на очереди"><path d="${NEXT_D}" stroke="#ff8a1f" stroke-width="5"/><path d="${NEXT_D}" stroke="#ffe9cc" stroke-width="2"/></svg>`);
 }
 window.addEventListener('resize', aimBeam);
 function bindHall(L, onTap) {
